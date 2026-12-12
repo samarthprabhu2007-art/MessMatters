@@ -20,5 +20,5 @@ export default ts.config(
     plugins: { 'react-hooks': hooks },
     rules: hooks.configs.recommended.rules,
   },
-  { files: ['*.cjs'], languageOptions: { globals: globals.node } },
+  { files: ['*.cjs', 'vercel.mjs', 'backend/**/*.mjs'], languageOptions: { globals: globals.node } },
 )

@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { z } from 'zod'
 import { apiBase, env } from '../shared/api/env'
 import * as s from '../shared/api/schema'
-import { average, dayAt, ratingWindow, shift, today } from '../shared/lib/dates'
+import { ratingWindow, shift, today } from '../shared/lib/dates'
 import { admin, database, save, student, type Database, type StoredPoll } from './seed'
 import {
   between,
@@ -11,9 +11,10 @@ import {
   deviationView,
   favouritesView,
   mealView,
+  monthlyView,
   pollView,
   suggestionView,
-} from './views'
+} from '../shared/api/views'
 const sessionKey = 'mess-demo-session'
 const user = () =>
   localStorage.getItem(sessionKey) === admin.id
@@ -292,63 +293,6 @@ export const handlers = [
   a(http.get, '/reports/monthly', (c) => {
     const month = c.url.searchParams.get('month') ?? today().slice(0, 7)
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Problem('Choose a valid month.')
-    const from = month + '-01',
-      to = month + '-31'
-    const mealIds = new Set(c.db.meals.filter((m) => between(m.date, from, to)).map((m) => m.id))
-    const items = c.db.items
-      .flatMap((item) => {
-        const containing = new Set(
-          c.db.meals
-            .filter((m) => mealIds.has(m.id) && m.itemIds.includes(item.id))
-            .map((m) => m.id),
-        )
-        const scores = c.db.ratings
-          .filter((r) => containing.has(r.mealId))
-          .flatMap((r) => r.stars ?? [])
-        const avg = average(scores)
-        return avg === null ? [] : [{ name: item.name, average: avg, count: scores.length }]
-      })
-      .sort((a, b) => b.average - a.average || b.count - a.count)
-    const slotRatings = s.slots.flatMap((slot) => {
-      const ids = new Set(
-        c.db.meals.filter((m) => m.slot === slot && mealIds.has(m.id)).map((m) => m.id),
-      )
-      const scores = c.db.ratings.filter((r) => ids.has(r.mealId)).flatMap((r) => r.stars ?? [])
-      const avg = average(scores)
-      return avg === null ? [] : [{ slot, average: avg, count: scores.length }]
-    })
-    return {
-      month,
-      slots: slotRatings,
-      dashboard: dashboardView(c.db, from, to),
-      items,
-      issues: c.db.issues
-        .filter((i) => between(dayAt(new Date(i.createdAt)), from, to))
-        .map(({ id, mealId, category, text, status, createdAt }) => ({
-          id,
-          mealId,
-          category,
-          text,
-          status,
-          createdAt,
-        })),
-      deviations: c.db.deviations
-        .filter((d) => mealIds.has(d.mealId))
-        .map((d) => ({
-          ...deviationView(d),
-          itemName: c.db.items.find((i) => i.id === d.plannedItemId)?.name ?? 'Menu item',
-        }))
-        .filter((d) => d.confirmed),
-      suggestions: c.db.suggestions
-        .map((x) => suggestionView(x, c.person))
-        .sort((a, b) => b.votes - a.votes),
-      favourites: c.db.items
-        .flatMap((i) => {
-          const count = c.db.favourites.filter((f) => f.itemId === i.id).length
-          return count ? [{ name: i.name, count }] : []
-        })
-        .sort((a, b) => b.count - a.count),
-      budget: budgetView(c.db, from, to),
-    }
+    return monthlyView(c.db, c.person, month)
   }),
 ]

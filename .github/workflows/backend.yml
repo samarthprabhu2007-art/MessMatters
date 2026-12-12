@@ -1,0 +1,24 @@
+name: Backend
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: npm --prefix backend ci --ignore-scripts
+      - run: npm --prefix backend test
+      - run: npm --prefix backend run test:integration
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017

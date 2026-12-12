@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: mess-matters-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev --ignore-scripts && npm --prefix backend ci --omit=dev
+    startCommand: npm --prefix backend start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: APP_ORIGINS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DATABASE
+        value: mess_matters
+      - key: ALLOWED_EMAIL_DOMAIN
+        value: rvce.edu.in

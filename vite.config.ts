@@ -1,7 +1,13 @@
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  server: {
+    proxy: {
+      '/api/v1': loadEnv(mode, process.cwd(), '').API_PROXY_TARGET || 'http://127.0.0.1:4000',
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -37,4 +43,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },
-})
+}))

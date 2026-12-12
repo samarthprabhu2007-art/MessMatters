@@ -54,28 +54,27 @@ flowchart LR
     UI[Pages and components]
     RQ[TanStack Query cache]
     ST[Zustand: session and UI state]
-    SW[Service worker: offline menu, push]
+    SW[Service worker: offline menu]
   end
 
-  subgraph API["Backend (to be implemented against the API contract)"]
+  PROXY[Vercel API rewrite]
+
+  subgraph API["Node API on Render"]
     AUTH[Auth: Google OIDC, rvce.edu.in only]
     REST[REST API /api/v1]
-    JOBS[Jobs: aggregation, reminders]
   end
 
-  DB[(PostgreSQL)]
-  PUSH[Web Push service]
+  DB[(MongoDB)]
 
-  UI --> RQ --> REST
+  UI --> RQ --> PROXY --> REST
   UI --> ST
-  UI --> AUTH
+  REST --> AUTH
   SW --> UI
   REST --> DB
-  JOBS --> DB
-  JOBS --> PUSH --> SW
+  AUTH --> DB
 ```
 
-**Frontend-first approach:** the UI is built against a typed API contract (section 8) and a **Mock Service Worker (MSW)** layer with seeded data. Switching to the real backend only means changing `VITE_API_BASE_URL` and disabling MSW.
+The frontend uses the same typed API contract with the mock worker and the Node API. In API mode, Vite or Vercel forwards `/api/v1` to the backend so the session cookie stays on the frontend origin.
 
 ---
 
@@ -95,10 +94,11 @@ flowchart LR
 | Dates | date-fns | Small, tree-shakeable |
 | Mock API | MSW + `@faker-js/faker` (seed only) | Develop without a backend |
 | PWA | `vite-plugin-pwa` (Workbox) | Install to home screen, offline menu |
-| Auth (client) | `@react-oauth/google` (or Firebase Auth) | Google sign-in restricted to `rvce.edu.in` |
+| Auth | `@react-oauth/google` and Google Auth Library | Verified RVCE Workspace identity and database-backed cookie sessions |
 | Testing | Vitest, React Testing Library, Playwright | Unit, component and e2e |
 | Quality | ESLint, Prettier, Husky + lint-staged | Consistent code |
-| Hosting | Vercel / Netlify (frontend) | Free tier, preview deploys |
+| Hosting | Vercel and Render | Frontend and API deployments |
+| Database | MongoDB | Menus, feedback, votes and sessions |
 
 ---
 
@@ -330,7 +330,7 @@ Typography: Inter (UI), Cambria-style serif for large numbers and headings is op
 - Env vars: `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID`, `VITE_ENABLE_MSW`, `VITE_ALLOWED_EMAIL_DOMAIN`.
 - Scripts: `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test:e2e`.
 - CI (GitHub Actions): install → lint → typecheck → test → build; preview deploy per PR.
-- Hosting: Vercel or Netlify for the frontend.
+- Hosting: Vercel for the frontend and Render for the API. See [backend setup](backend/README.md) for deployment variables.
 
 ---
 
@@ -347,7 +347,6 @@ Typography: Inter (UI), Cambria-style serif for large numbers and headings is op
 
 ## 19. Open decisions
 
-- Backend choice (Supabase, Firebase, or custom Node + PostgreSQL).
 - Whether issue authors are anonymous to authorities.
 - Photo upload for issues (storage and moderation).
 - Who owns menu and cost data entry on the mess side.
