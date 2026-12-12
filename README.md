@@ -24,8 +24,8 @@ Open the local URL printed by Vite. At the login screen select **Continue as stu
 | `npm run build`                   | Build static frontend assets            |
 | `npm run preview`                 | Preview the built assets                |
 
-## Connect an API
+## Run the backend
 
-Copy `.env.example` to `.env.local`, set `VITE_ENABLE_MSW=false`, and configure `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID` and `VITE_ALLOWED_EMAIL_DOMAIN`. Add your frontend origins to the Google OAuth client and deploy on HTTPS. Routes call the typed client in `src/shared/api/client.ts`. The API must return the schemas in `src/shared/api/schema.ts`, verify Google tokens and the RVCE domain, and enforce its own session and role authorization.
+See [backend setup and deployment](backend/README.md) for RVCE Google sign-in, MongoDB, local configuration and deployment to Vercel and Render.
 
 The installed PWA and its app shell are active when the mock API is disabled. The MSW and PWA service workers otherwise share the same service-worker scope. The running mock demo still keeps previously viewed menu data locally and queues eligible student changes while the page is open.

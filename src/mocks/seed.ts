@@ -3,19 +3,16 @@ import {
   type Announcement,
   type Issue,
   type MenuItem,
-  type Poll,
   type PollOption,
   type Slot,
   type User,
-  mealInput,
   ratingSchema,
   slots,
   pollOptions,
 } from '../shared/api/schema'
 import { at, shift, times, today } from '../shared/lib/dates'
-export type StoredMeal = z.infer<typeof mealInput> & { id: string }
-export type StoredPoll = Omit<Poll, 'myVote' | 'counts'> & { base: Poll['counts'] }
-export type Database = ReturnType<typeof seed>
+import type { Database, StoredMeal, StoredPoll } from '../shared/api/views'
+export type { Database, StoredPoll } from '../shared/api/views'
 export const student: User = {
   id: 'student',
   email: 'student@rvce.edu.in',
