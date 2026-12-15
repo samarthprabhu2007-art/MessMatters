@@ -85,7 +85,7 @@ export const api = {
   adminAnnouncements: () => request('/admin/announcements', s.announcementSchema.array()),
   postAnnouncement: (body: z.infer<typeof s.announcementInput>) =>
     request('/admin/announcements', s.announcementSchema, 'POST', body),
-  adminIssues: () => request('/admin/issues', s.issueSchema.array()),
+  adminIssues: () => request('/admin/issues', s.adminIssueSchema.array()),
   issueStatus: (id: string, status: s.Issue['status']) =>
     request('/admin/issues/' + id, s.issueSchema, 'PATCH', { status }),
   adminPolls: () => request('/admin/polls', s.pollSchema.array()),

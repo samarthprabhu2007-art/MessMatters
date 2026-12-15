@@ -162,6 +162,7 @@ export function Editor() {
   })
   const items = useQuery({ queryKey: keys.items, queryFn: api.items })
   const query = tab === 'meals' ? meals : items
+  const needsFirstItem = items.data?.length === 0
   return (
     <>
       <Heading
@@ -170,10 +171,10 @@ export function Editor() {
         action={
           <button
             className="button primary"
-            disabled={items.isPending}
-            onClick={() => (tab === 'meals' ? setMeal('new') : setItem('new'))}
+            disabled={tab === 'meals' && !items.data}
+            onClick={() => (tab === 'meals' && !needsFirstItem ? setMeal('new') : setItem('new'))}
           >
-            <Plus size={18} /> {tab === 'meals' ? 'Add meal' : 'Add item'}
+            <Plus size={18} /> {tab === 'meals' && !needsFirstItem ? 'Add meal' : 'Add item'}
           </button>
         }
       />
@@ -200,6 +201,9 @@ export function Editor() {
         )}
       </div>
       <QueryState loading={query.isPending} error={query.error} retry={query.refetch} />
+      {tab === 'meals' && items.isError && (
+        <QueryState loading={false} error={items.error} retry={items.refetch} />
+      )}
       {tab === 'meals' &&
         meals.data &&
         (meals.data.length ? (
@@ -234,7 +238,13 @@ export function Editor() {
             ))}
           </div>
         ) : (
-          <Empty title="No meals scheduled for this date" />
+          <Empty
+            title={
+              needsFirstItem
+                ? 'Add a menu item to schedule your first meal'
+                : 'No meals scheduled for this date'
+            }
+          />
         ))}
       {tab === 'items' &&
         items.data &&

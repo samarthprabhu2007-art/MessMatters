@@ -5,6 +5,7 @@ import * as s from '../shared/api/schema'
 import { ratingWindow, shift, today } from '../shared/lib/dates'
 import { admin, database, save, student, type Database, type StoredPoll } from './seed'
 import {
+  adminIssueViews,
   between,
   budgetView,
   dashboardView,
@@ -262,7 +263,7 @@ export const handlers = [
     c.db.announcements.unshift(entry)
     return entry
   }),
-  a(http.get, '/issues', (c) => c.db.issues),
+  a(http.get, '/issues', (c) => adminIssueViews(c.db.issues, c.db.meals)),
   a(http.patch, '/issues/:id', async (c) => {
     const issue = ensure(c.db.issues.find((i) => i.id === id(c.params)))
     Object.assign(issue, await payload(c.request, s.issueSchema.pick({ status: true })))

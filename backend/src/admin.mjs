@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import * as s from '../../src/shared/api/schema.ts'
 import { shift, today } from '../../src/shared/lib/dates.ts'
 import {
+  adminIssueViews,
   budgetView,
   dashboardView,
   mealView,
@@ -93,7 +94,19 @@ export const adminRoutes = [
     await c.db.announcements.insertOne({ ...entry })
     return entry
   }),
-  admin('GET', '/issues', ({ db }) => rows(db.issues, {}, { createdAt: -1 })),
+  admin('GET', '/issues', async ({ db }) => {
+    const issues = await rows(db.issues, {}, { createdAt: -1 })
+    const mealIds = [...new Set(issues.flatMap((issue) => (issue.mealId ? [issue.mealId] : [])))]
+    const meals = mealIds.length
+      ? await rows(db.meals, { id: { $in: mealIds } }, undefined, {
+          _id: 0,
+          id: 1,
+          date: 1,
+          slot: 1,
+        })
+      : []
+    return adminIssueViews(issues, meals)
+  }),
   admin('PATCH', '/issues/:id', async (c) => {
     const body = await payload(c, s.issueSchema.pick({ status: true }))
     return found(

@@ -153,6 +153,8 @@ test('API serves the existing frontend contract with persistent MongoDB state', 
     schema: s.issueSchema,
   })
   const { value: adminIssues } = await request('/admin/issues', { cookie: admin })
+  s.adminIssueSchema.array().parse(adminIssues)
+  assert.deepEqual(adminIssues[0].meal, { date: day, slot: 'breakfast' })
   assert.equal(adminIssues[0].photoUrl, photoUrl)
   assert.ok(!('userId' in adminIssues[0]))
   await request('/admin/issues/' + issue.id, {

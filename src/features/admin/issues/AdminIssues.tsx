@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, keys } from '../../../shared/api/client'
 import { categories, issueStatuses, type Issue } from '../../../shared/api/schema'
 import { Badge, Empty, Heading, Modal, QueryState } from '../../../shared/components/ui'
-import { dateTimeLabel, label } from '../../../shared/lib/dates'
+import { dateLabel, dateTimeLabel, label } from '../../../shared/lib/dates'
 import { useNotice } from '../../../shared/lib/ui'
 export function AdminIssues() {
   const [status, setStatus] = useState('all'),
@@ -65,6 +65,7 @@ export function AdminIssues() {
                 <tr>
                   <th>Report</th>
                   <th>Category</th>
+                  <th>Meal</th>
                   <th>Submitted</th>
                   <th>Status</th>
                 </tr>
@@ -82,6 +83,11 @@ export function AdminIssues() {
                     </td>
                     <td>
                       <Badge>{label(i.category)}</Badge>
+                    </td>
+                    <td>
+                      {i.meal
+                        ? label(i.meal.slot) + ' · ' + dateLabel(i.meal.date, 'd MMM yyyy')
+                        : '—'}
                     </td>
                     <td>{dateTimeLabel(i.createdAt)}</td>
                     <td>
