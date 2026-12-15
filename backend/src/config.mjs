@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { passwordHashPattern } from './password.mjs'
 
 const values = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -11,7 +12,8 @@ const values = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/)
     .default('rvce.edu.in'),
-  ADMIN_EMAILS: z.string().default(''),
+  STAFF_LOGIN_EMAIL: z.string().trim().toLowerCase().default(''),
+  STAFF_PASSWORD_HASH: z.string().trim().default(''),
   MONGODB_URI: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
   MONGODB_DATABASE: z
     .string()
@@ -43,23 +45,20 @@ export function readConfig(environment = process.env) {
       return url.origin
     }),
   )
-  const admins = new Set(
-    env.ADMIN_EMAILS.split(',')
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean),
-  )
-  for (const email of admins) {
-    if (
-      !z.string().email().safeParse(email).success ||
-      email.split('@')[1] !== env.ALLOWED_EMAIL_DOMAIN
-    ) {
-      throw new Error('ADMIN_EMAILS must contain valid addresses on ALLOWED_EMAIL_DOMAIN.')
+  let staff
+  if (env.STAFF_LOGIN_EMAIL || env.STAFF_PASSWORD_HASH) {
+    if (!z.string().email().safeParse(env.STAFF_LOGIN_EMAIL).success) {
+      throw new Error('STAFF_LOGIN_EMAIL must be a valid email address.')
     }
+    if (!passwordHashPattern.test(env.STAFF_PASSWORD_HASH)) {
+      throw new Error('Generate STAFF_PASSWORD_HASH with backend/hash-staff-password.mjs.')
+    }
+    staff = { email: env.STAFF_LOGIN_EMAIL, passwordHash: env.STAFF_PASSWORD_HASH }
   }
   return {
     production,
     origins,
-    admins,
+    staff,
     domain: env.ALLOWED_EMAIL_DOMAIN,
     googleClientId: env.GOOGLE_CLIENT_ID,
     mongoUri: env.MONGODB_URI,

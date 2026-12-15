@@ -53,6 +53,8 @@ const rangePath = (from: string, to: string) => '?' + new URLSearchParams({ from
 export const api = {
   me: () => request('/me', s.userSchema),
   signIn: (idToken: string) => request('/auth/google', s.userSchema, 'POST', { idToken }),
+  signInStaff: (credentials: { email: string; password: string }) =>
+    request('/auth/staff', s.userSchema, 'POST', credentials),
   signOut: () => request('/auth/logout', s.okSchema, 'POST'),
   meals: (from: string, to: string) =>
     request('/meals' + rangePath(from, to), s.mealSchema.array()),

@@ -7,6 +7,7 @@ import * as s from '../../src/shared/api/schema.ts'
 import { at, shift, times, today } from '../../src/shared/lib/dates.ts'
 import { createApp } from '../src/app.mjs'
 import { collections, prepareDatabase } from '../src/database.mjs'
+import { hashPassword } from '../src/password.mjs'
 
 const origin = 'http://localhost:5173'
 
@@ -17,10 +18,11 @@ test('API serves the existing frontend contract with persistent MongoDB state', 
   await client.connect()
   const db = collections(database)
   await prepareDatabase(db)
+  const staffPassword = randomUUID()
   const config = {
     production: false,
     origins: new Set([origin]),
-    admins: new Set(['admin@rvce.edu.in']),
+    staff: { email: 'admin@rvce.edu.in', passwordHash: await hashPassword(staffPassword) },
     domain: 'rvce.edu.in',
     sessionSeconds: 10000,
     deviationThreshold: 3,
@@ -73,8 +75,13 @@ test('API serves the existing frontend contract with persistent MongoDB state', 
 
   const signIn = (id) =>
     request('/auth/google', { method: 'POST', body: { idToken: id }, schema: s.userSchema })
-  const { session: admin, value: administrator } = await signIn('admin')
+  const { session: admin, value: administrator } = await request('/auth/staff', {
+    method: 'POST',
+    body: { email: config.staff.email, password: staffPassword },
+    schema: s.userSchema,
+  })
   assert.equal(administrator.role, 'mess_admin')
+  assert.equal((await signIn('admin')).value.role, 'student')
   const { session: student, value: studentUser } = await signIn('student')
   assert.equal(studentUser.role, 'student')
   assert.equal((await request('/health')).value.ok, true)

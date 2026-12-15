@@ -4,8 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { api, keys } from '../../shared/api/client'
 import { env } from '../../shared/api/env'
-import { Brand } from '../../shared/components/ui'
+import { Brand, Field } from '../../shared/components/ui'
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { startFor, useSession } from './session'
 import { Navigate } from 'react-router-dom'
 function tokenEmail(token: string) {
@@ -23,7 +24,9 @@ export function Login() {
     session = useSession(),
     [error, setError] = useState('')
   const login = useMutation({
-    mutationFn: api.signIn,
+    gcTime: 0,
+    mutationFn: (input: string | { email: string; password: string }) =>
+      typeof input === 'string' ? api.signIn(input) : api.signInStaff(input),
     onSuccess: (user) => {
       client.clear()
       client.setQueryData(keys.me, user)
@@ -31,6 +34,7 @@ export function Login() {
     },
   })
   function google(token?: string) {
+    if (login.isPending) return
     if (
       !token ||
       !tokenEmail(token)
@@ -42,6 +46,17 @@ export function Login() {
     }
     setError('')
     login.mutate(token)
+  }
+  function staffSignIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    setError('')
+    login.mutate({
+      email: String(data.get('email') ?? ''),
+      password: String(data.get('password') ?? ''),
+    })
+    const password = event.currentTarget.elements.namedItem('password')
+    if (password instanceof HTMLInputElement) password.value = ''
   }
   if (session.data) return <Navigate to={startFor(session.data)} replace />
   return (
@@ -74,7 +89,7 @@ export function Login() {
             <br />
             Mess Matters
           </h1>
-          <p>Sign in with your RVCE account.</p>
+          <p>Students sign in with their RVCE Google account.</p>
           {env.VITE_GOOGLE_CLIENT_ID && (
             <GoogleOAuthProvider clientId={env.VITE_GOOGLE_CLIENT_ID}>
               <GoogleLogin
@@ -88,6 +103,22 @@ export function Login() {
             <p className="form-error">
               Google sign-in is unavailable. Ask your administrator to configure it.
             </p>
+          )}
+          {!env.VITE_ENABLE_MSW && (
+            <details>
+              <summary>Mess staff sign-in</summary>
+              <form className="form" onSubmit={staffSignIn}>
+                <Field label="Staff email">
+                  <input name="email" type="email" autoComplete="username" required />
+                </Field>
+                <Field label="Password">
+                  <input name="password" type="password" autoComplete="current-password" required />
+                </Field>
+                <button className="button primary" disabled={login.isPending}>
+                  Sign in as staff
+                </button>
+              </form>
+            </details>
           )}
           {env.VITE_ENABLE_MSW && (
             <div className="demo-choices">
