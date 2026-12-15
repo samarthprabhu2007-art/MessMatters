@@ -50,6 +50,9 @@ export const issueSchema = issueInput.extend({
   status: z.enum(issueStatuses),
   createdAt: iso,
 })
+export const adminIssueSchema = issueSchema.extend({
+  meal: z.object({ date: daySchema, slot: z.enum(slots) }).optional(),
+})
 export const deviationInput = z.object({
   plannedItemId: id,
   servedText: z.string().trim().min(2).max(140),

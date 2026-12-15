@@ -147,7 +147,7 @@ src/
 
 | Path | Role | Screen |
 |---|---|---|
-| `/login` | public | Google sign-in (RVCE accounts only) |
+| `/login` | public | RVCE Google sign-in for students and password sign-in for staff |
 | `/` | student | **Today**: meal cards with stars, like/dislike, flag, issue; announcement banner; active poll |
 | `/menu` | student | Full menu (week/month), special-day markers |
 | `/meal/:mealId` | student | Meal detail: items, average rating, deviations, issues |
@@ -208,6 +208,7 @@ Base URL: `VITE_API_BASE_URL` (default `/api/v1`, served by MSW in development).
 | Method | Endpoint | Purpose |
 |---|---|---|
 | POST | `/auth/google` | Exchange Google ID token for a session; reject non-RVCE domain |
+| POST | `/auth/staff` | Verify the configured staff email and password and issue an admin session |
 | GET | `/me` | Current user |
 | GET | `/meals?from=&to=` | Meals with items, average rating, deviation flag |
 | GET | `/meals/:id` | Meal detail |

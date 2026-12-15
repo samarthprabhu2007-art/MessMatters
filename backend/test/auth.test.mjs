@@ -2,17 +2,18 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createAuth } from '../src/auth.mjs'
 import { readConfig } from '../src/config.mjs'
+import { hashPassword } from '../src/password.mjs'
 
 const config = {
   production: true,
   domain: 'rvce.edu.in',
-  admins: new Set(['admin@rvce.edu.in']),
   sessionSeconds: 3600,
 }
 
 function fakeDatabase() {
   const users = new Map()
   const sessions = new Map()
+  const attempts = new Map()
   return {
     users: {
       async findOneAndUpdate({ _id }, { $set }) {
@@ -36,18 +37,26 @@ function fakeDatabase() {
         sessions.delete(_id)
       },
     },
+    rateLimits: {
+      async findOneAndUpdate({ _id }) {
+        const count = (attempts.get(_id) ?? 0) + 1
+        attempts.set(_id, count)
+        return { count }
+      },
+    },
     stored: sessions,
   }
 }
 
-function tokenRequest(idToken, cookie) {
+function jsonRequest(body, cookie) {
   return {
     headers: { 'content-type': 'application/json', cookie },
     async *iterator() {
-      yield Buffer.from(JSON.stringify({ idToken }))
+      yield Buffer.from(JSON.stringify(body))
     },
   }
 }
+const tokenRequest = (idToken) => jsonRequest({ idToken })
 
 test('only verified RVCE Workspace identities receive sessions, and logout revokes them', async () => {
   const claims = {
@@ -85,7 +94,7 @@ test('only verified RVCE Workspace identities receive sessions, and logout revok
     { id: user.id, role: user.role, email: user.email },
     {
       id: 'google-subject',
-      role: 'mess_admin',
+      role: 'student',
       email: 'admin@rvce.edu.in',
     },
   )
@@ -103,15 +112,44 @@ test('only verified RVCE Workspace identities receive sessions, and logout revok
   assert.equal(await auth.currentUser(request), null)
 })
 
-test('production configuration requires exact HTTPS origins and RVCE admin email addresses', () => {
+test('staff sign-in requires the configured password and rotation expires staff sessions', async () => {
+  const password = 'fixture password for staff sign-in'
+  const staff = { email: 'admin@rvce.edu.in', passwordHash: await hashPassword(password) }
+  const db = fakeDatabase()
+  const auth = createAuth(db, { ...config, staff })
+  const login = auth.routes.find((route) => route.path.test('/auth/staff'))
+  let cookie
+  const response = { setHeader: (_, value) => (cookie = value) }
+  const signIn = (body) => login.handle({ request: jsonRequest(body), response })
+  await assert.rejects(signIn({ email: 'other@rvce.edu.in', password }), { status: 401 })
+  await assert.rejects(signIn({ email: staff.email, password: 'incorrect' }), { status: 401 })
+  assert.equal(db.stored.size, 0)
+  const user = await signIn({ email: staff.email.toUpperCase(), password })
+  assert.equal(user.role, 'mess_admin')
+  assert.equal(user.email, staff.email)
+  const request = { headers: { cookie: cookie.split(';')[0] } }
+  assert.deepEqual(await auth.currentUser(request), user)
+  assert.equal(await createAuth(db, config).currentUser(request), null)
+  const rotated = { ...staff, passwordHash: await hashPassword(password) }
+  assert.equal(await createAuth(db, { ...config, staff: rotated }).currentUser(request), null)
+  db.rateLimits.findOneAndUpdate = async () => ({ count: 11 })
+  await assert.rejects(signIn({ email: staff.email, password }), { status: 429 })
+  const disabled = createAuth(db, config).routes.find((route) => route.path.test('/auth/staff'))
+  await assert.rejects(disabled.handle({ request: jsonRequest({}) }), { status: 503 })
+})
+
+test('production configuration requires exact HTTPS origins and a valid staff credential pair', () => {
   const env = {
     NODE_ENV: 'production',
     APP_ORIGINS: 'https://mess.example',
     GOOGLE_CLIENT_ID: 'demo.apps.googleusercontent.com',
     MONGODB_URI: 'mongodb://localhost',
-    ADMIN_EMAILS: 'Admin@rvce.edu.in',
   }
-  assert.ok(readConfig(env).admins.has('admin@rvce.edu.in'))
+  assert.equal(readConfig(env).staff, undefined)
   assert.throws(() => readConfig({ ...env, APP_ORIGINS: 'http://mess.example' }), /APP_ORIGINS/)
-  assert.throws(() => readConfig({ ...env, ADMIN_EMAILS: 'admin@gmail.com' }), /ADMIN_EMAILS/)
+  assert.throws(() => readConfig({ ...env, STAFF_LOGIN_EMAIL: 'bad-email' }), /STAFF_LOGIN_EMAIL/)
+  assert.throws(
+    () => readConfig({ ...env, STAFF_LOGIN_EMAIL: 'admin@rvce.edu.in', STAFF_PASSWORD_HASH: 'plain' }),
+    /STAFF_PASSWORD_HASH/,
+  )
 })

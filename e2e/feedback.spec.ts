@@ -4,7 +4,7 @@ async function login(page: Page, role: 'student' | 'mess admin') {
   await page.goto('/login')
   await page.getByRole('button', { name: 'Continue as ' + role }).click()
   await expect(
-    page.getByRole('heading', { name: role === 'student' ? 'Today’s Menu' : 'Mess dashboard' }),
+    page.getByRole('heading', { name: role === 'student' ? "Today's Menu" : 'Mess dashboard' }),
   ).toBeVisible()
 }
 async function signOut(page: Page, role: 'student' | 'mess admin') {
@@ -40,7 +40,8 @@ test('student feedback appears in the anonymous admin workspace', async ({ page 
   await expect(responses).toContainText('79')
   await expect(page.getByRole('article').filter({ hasText: 'Menu deviations' })).toContainText('2')
   await page.getByRole('link', { name: 'Issues', exact: true }).click()
-  await expect(page.getByText('Lunch queue ran out of clean trays.')).toBeVisible()
+  const report = page.getByRole('row').filter({ hasText: 'Lunch queue ran out of clean trays.' })
+  await expect(report.getByRole('cell', { name: 'Lunch · 24 Nov 2026' })).toBeVisible()
   await expect(page.getByText('student@rvce.edu.in')).toHaveCount(0)
 })
 test('admin posts a closure and the student sees it on Today', async ({ page }) => {
@@ -63,7 +64,7 @@ test('offline meal rating syncs after reconnect', async ({ page, context }) => {
   await expect(lunch).toBeVisible()
   await context.setOffline(true)
   await lunch.getByRole('button', { name: '4 stars' }).click()
-  await expect(page.getByText('You’re offline', { exact: false })).toBeVisible()
+  await expect(page.getByText("You're offline", { exact: false })).toBeVisible()
   await expect(lunch.getByText('Will sync')).toBeVisible()
   await context.setOffline(false)
   await expect(page.getByText('Offline feedback synced.')).toBeVisible()

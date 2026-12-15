@@ -53,6 +53,8 @@ const rangePath = (from: string, to: string) => '?' + new URLSearchParams({ from
 export const api = {
   me: () => request('/me', s.userSchema),
   signIn: (idToken: string) => request('/auth/google', s.userSchema, 'POST', { idToken }),
+  signInStaff: (credentials: { email: string; password: string }) =>
+    request('/auth/staff', s.userSchema, 'POST', credentials),
   signOut: () => request('/auth/logout', s.okSchema, 'POST'),
   meals: (from: string, to: string) =>
     request('/meals' + rangePath(from, to), s.mealSchema.array()),
@@ -85,7 +87,7 @@ export const api = {
   adminAnnouncements: () => request('/admin/announcements', s.announcementSchema.array()),
   postAnnouncement: (body: z.infer<typeof s.announcementInput>) =>
     request('/admin/announcements', s.announcementSchema, 'POST', body),
-  adminIssues: () => request('/admin/issues', s.issueSchema.array()),
+  adminIssues: () => request('/admin/issues', s.adminIssueSchema.array()),
   issueStatus: (id: string, status: s.Issue['status']) =>
     request('/admin/issues/' + id, s.issueSchema, 'PATCH', { status }),
   adminPolls: () => request('/admin/polls', s.pollSchema.array()),

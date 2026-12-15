@@ -1,12 +1,22 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
+import { consumeRateLimit } from './database.mjs'
 import { jsonBody, Problem, route, valid } from './http.mjs'
+import { matchesPassword } from './password.mjs'
 
 const tokenInput = z.object({ idToken: z.string().min(1).max(12000) })
+const staffInput = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  password: z.string().min(1).max(256),
+})
 const digest = (token) => createHash('sha256').update(token).digest('hex')
 
 export function createAuth(db, config, verifyGoogle) {
   const cookieName = config.production ? '__Host-mess_session' : 'mess_session'
+  const staff = config.staff
+  const staffId = staff && 'staff:' + staff.email
+  const staffCredential = staff && digest(staff.passwordHash)
+  let verifyingStaff = false
   const readToken = (request) => {
     const value = request.headers.cookie
       ?.split(';')
@@ -23,12 +33,12 @@ export function createAuth(db, config, verifyGoogle) {
     )
   }
 
-  function publicUser(user) {
+  function publicUser(user, role = 'student') {
     return {
       id: user._id,
       email: user.email,
       name: user.name,
-      role: config.admins.has(user.email) ? 'mess_admin' : 'student',
+      role,
       hostelBlock: user.hostelBlock,
       year: user.year,
     }
@@ -42,8 +52,25 @@ export function createAuth(db, config, verifyGoogle) {
       expiresAt: { $gt: new Date() },
     })
     if (!session) return null
+    if (session.staffCredential) {
+      if (session.staffCredential !== staffCredential || session.userId !== staffId) return null
+      return publicUser({ _id: staffId, email: staff.email, name: 'Mess staff' }, 'mess_admin')
+    }
     const user = await db.users.findOne({ _id: session.userId })
     return user ? publicUser(user) : null
+  }
+
+  async function createSession(request, response, userId, credential) {
+    const oldToken = readToken(request)
+    const token = randomBytes(32).toString('base64url')
+    await db.sessions.insertOne({
+      _id: digest(token),
+      userId,
+      ...(credential && { staffCredential: credential }),
+      expiresAt: new Date(Date.now() + config.sessionSeconds * 1000),
+    })
+    if (oldToken) await db.sessions.deleteOne({ _id: digest(oldToken) })
+    cookie(response, token, config.sessionSeconds)
   }
 
   async function signIn({ request, response }) {
@@ -76,16 +103,26 @@ export function createAuth(db, config, verifyGoogle) {
       },
       { upsert: true, returnDocument: 'after' },
     )
-    const oldToken = readToken(request)
-    const token = randomBytes(32).toString('base64url')
-    await db.sessions.insertOne({
-      _id: digest(token),
-      userId: user._id,
-      expiresAt: new Date(Date.now() + config.sessionSeconds * 1000),
-    })
-    if (oldToken) await db.sessions.deleteOne({ _id: digest(oldToken) })
-    cookie(response, token, config.sessionSeconds)
+    await createSession(request, response, user._id)
     return publicUser(user)
+  }
+
+  async function signInStaff({ request, response }) {
+    if (!staff) throw new Problem(503, 'Staff sign-in has not been configured.')
+    const { email, password } = valid(staffInput, await jsonBody(request))
+    if (email !== staff.email) throw new Problem(401, 'Incorrect staff email or password.')
+    await consumeRateLimit(db.rateLimits, staffId + ':login', 10, 60)
+    if (verifyingStaff) throw new Problem(429, 'Staff sign-in is busy. Please try again shortly.')
+    verifyingStaff = true
+    try {
+      if (!(await matchesPassword(password, staff.passwordHash))) {
+        throw new Problem(401, 'Incorrect staff email or password.')
+      }
+    } finally {
+      verifyingStaff = false
+    }
+    await createSession(request, response, staffId, staffCredential)
+    return publicUser({ _id: staffId, email: staff.email, name: 'Mess staff' }, 'mess_admin')
   }
 
   async function signOut({ request, response }) {
@@ -101,6 +138,7 @@ export function createAuth(db, config, verifyGoogle) {
       route('POST', '/auth/google', 'public', signIn),
       route('POST', '/auth/logout', 'public', signOut),
       route('GET', '/me', 'user', ({ user }) => user),
+      route('POST', '/auth/staff', 'public', signInStaff),
     ],
   }
 }

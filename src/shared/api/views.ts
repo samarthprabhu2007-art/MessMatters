@@ -42,6 +42,17 @@ export type Database = {
 export const itemsFor = (db: Database, meal: StoredMeal) =>
   meal.itemIds.flatMap((id) => db.items.filter((item) => item.id === id))
 export const between = (value: string, from: string, to: string) => value >= from && value <= to
+export function adminIssueViews(
+  issues: Issue[],
+  meals: Pick<StoredMeal, 'id' | 'date' | 'slot'>[],
+) {
+  const mealsById = new Map(meals.map(({ id, date, slot }) => [id, { date, slot }]))
+  return issues.map((issue) => ({
+    ...issue,
+    meal: issue.mealId ? mealsById.get(issue.mealId) : undefined,
+  }))
+}
+
 export const deviationView = (value: Database['deviations'][number], threshold = 3) => {
   const { reporters, ...deviation } = value
   return {
