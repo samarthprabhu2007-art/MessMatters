@@ -48,13 +48,16 @@ interface InstallEvent extends Event {
 }
 export function useSignOut() {
   const navigate = useNavigate(),
+    location = useLocation(),
     { show, clear } = useNotice()
   return useMutation({
     mutationFn: api.signOut,
     onSuccess: () => {
       clear()
       clearReads()
-      navigate('/login', { replace: true })
+      navigate(location.pathname.startsWith('/admin') ? '/admin/login' : '/login', {
+        replace: true,
+      })
     },
     onError: (error) => show(error.message),
   })

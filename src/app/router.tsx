@@ -56,6 +56,7 @@ function RouteError() {
 }
 export const router = createBrowserRouter([
   { path: '/login', element: <Login />, errorElement: <RouteError /> },
+  { path: '/admin/login', element: <Login staff />, errorElement: <RouteError /> },
   {
     element: <RequireAuth />,
     errorElement: <RouteError />,

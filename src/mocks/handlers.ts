@@ -84,8 +84,27 @@ const mealFor = (c: Context) => ensure(c.db.meals.find((m) => m.id === id(c.para
 const pollFor = (c: Context) => ensure(c.db.polls.find((m) => m.id === id(c.params)))
 const dateRange = (url: URL) =>
   [url.searchParams.get('from') ?? today(), url.searchParams.get('to') ?? today()] as const
+const weekdayOf = (day: string) => new Date(day + 'T12:00:00Z').getUTCDay()
+const weekly = (c: Context) => (c.db.weeklyMenu ??= [])
+const fillWeekly = (c: Context, from: string, to: string) => {
+  for (let date = from, i = 0; date <= to && i < 366; date = shift(date, 1), i++) {
+    if (date < today()) continue
+    for (const plan of weekly(c).filter((p) => p.weekday === weekdayOf(date))) {
+      if (!c.db.meals.some((m) => m.date === date && m.slot === plan.slot)) {
+        c.db.meals.push({
+          ...plan,
+          date,
+          id: 'weekly-' + date + '-' + plan.slot,
+          isSpecialDay: false,
+        })
+      }
+    }
+  }
+  save(c.db)
+}
 const meals = (c: Context) => {
   const [from, to] = dateRange(c.url)
+  fillWeekly(c, from, to)
   return c.db.meals.filter((m) => between(m.date, from, to)).map((m) => mealView(c.db, m, c.person))
 }
 const openPoll = (p: StoredPoll) => Date.parse(p.closesAt) > Date.now()
@@ -248,6 +267,29 @@ export const handlers = [
     else c.db.votes.push({ pollId: poll.id, userId: c.person.id, option })
     return pollView(c.db, poll, c.person)
   }),
+  a(http.get, '/weekly-menu', (c) => weekly(c)),
+  a(http.put, '/weekly-menu', async (c) => {
+    const body = await payload(c.request, s.weeklyMealInput)
+    if (
+      new Set(body.itemIds).size !== body.itemIds.length ||
+      body.itemIds.some((id) => !c.db.items.some((item) => item.id === id))
+    )
+      throw new Problem('Choose existing menu items only once.')
+    c.db.weeklyMenu = weekly(c)
+      .filter((p) => p.weekday !== body.weekday || p.slot !== body.slot)
+      .concat(body)
+    for (const meal of c.db.meals) {
+      if (
+        weekdayOf(meal.date) === body.weekday &&
+        meal.slot === body.slot &&
+        !meal.isSpecialDay &&
+        ratingWindow(meal.date, mealView(c.db, meal, c.person).startsAt) === 'upcoming'
+      )
+        Object.assign(meal, { itemIds: body.itemIds, servings: body.servings })
+    }
+    fillWeekly(c, today(), shift(today(), 14))
+    return { ok: true }
+  }),
   a(http.get, '/meals', meals),
   a(http.post, '/meals', upsertMeal(false)),
   a(http.put, '/meals/:id', upsertMeal(true)),
@@ -262,6 +304,11 @@ export const handlers = [
       entry = { ...body, id: uid() }
     c.db.announcements.unshift(entry)
     return entry
+  }),
+  a(http.delete, '/announcements/:id', (c) => {
+    ensure(c.db.announcements.find((entry) => entry.id === id(c.params)))
+    c.db.announcements = c.db.announcements.filter((entry) => entry.id !== id(c.params))
+    return { ok: true }
   }),
   a(http.get, '/issues', (c) => adminIssueViews(c.db.issues, c.db.meals)),
   a(http.patch, '/issues/:id', async (c) => {
@@ -290,7 +337,11 @@ export const handlers = [
       today(),
     ),
   ),
-  a(http.get, '/budget', (c) => budgetView(c.db, ...dateRange(c.url))),
+  a(http.get, '/budget', (c) => {
+    const range = dateRange(c.url)
+    fillWeekly(c, ...range)
+    return budgetView(c.db, ...range)
+  }),
   a(http.get, '/reports/monthly', (c) => {
     const month = c.url.searchParams.get('month') ?? today().slice(0, 7)
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Problem('Choose a valid month.')

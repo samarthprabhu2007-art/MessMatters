@@ -42,6 +42,7 @@ export const keys = {
   poll: (id: string) => ['poll', id],
   adminMeals: (from: string, to: string) => ['admin', 'meals', from, to],
   items: ['admin', 'items'],
+  weeklyMenu: ['admin', 'weekly-menu'],
   adminAnnouncements: ['admin', 'announcements'],
   adminIssues: ['admin', 'issues'],
   adminPolls: ['admin', 'polls'],
@@ -81,6 +82,9 @@ export const api = {
     request('/admin/meals' + rangePath(from, to), s.mealSchema.array()),
   saveMeal: (id: string | undefined, body: z.infer<typeof s.mealInput>) =>
     request('/admin/meals' + (id ? '/' + id : ''), s.mealSchema, id ? 'PUT' : 'POST', body),
+  weeklyMenu: () => request('/admin/weekly-menu', s.weeklyMealInput.array()),
+  saveWeeklyMeal: (body: s.WeeklyMeal) => request('/admin/weekly-menu', s.okSchema, 'PUT', body),
+  deleteAnnouncement: (id: string) => request('/admin/announcements/' + id, s.okSchema, 'DELETE'),
   items: () => request('/admin/items', s.itemSchema.array()),
   saveItem: (id: string | undefined, body: z.infer<typeof s.itemInput>) =>
     request('/admin/items' + (id ? '/' + id : ''), s.itemSchema, id ? 'PUT' : 'POST', body),

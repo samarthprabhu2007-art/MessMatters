@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { at, shift, today } from '../../src/shared/lib/dates.ts'
 import { Problem } from './http.mjs'
+import { ensureWeeklyMeals } from './weekly.mjs'
 
 export const rows = (collection, filter = {}, sort, projection = { _id: 0 }) => {
   const cursor = collection.find(filter, { projection })
@@ -78,6 +79,7 @@ export const favouriteEntries = (records) =>
   records.flatMap((record) => record.itemIds.map((itemId) => ({ itemId, userId: record._id })))
 
 export async function favouriteData(db, userId) {
+  await ensureWeeklyMeals(db, today(), shift(today(), 7))
   const record = await db.favourites.findOne({ _id: userId })
   const favourites = record ? favouriteEntries([record]) : []
   const itemIds = { $in: favourites.map((entry) => entry.itemId) }

@@ -2,10 +2,12 @@ import { OAuth2Client } from 'google-auth-library'
 import { createApp } from './app.mjs'
 import { readConfig } from './config.mjs'
 import { connectDatabase } from './database.mjs'
+import { seedDecemberMenu } from './weekly.mjs'
 
 async function start() {
   const config = readConfig()
   const { db, close } = await connectDatabase(config)
+  await seedDecemberMenu(db)
   const google = new OAuth2Client(config.googleClientId)
   const server = createApp({
     db,

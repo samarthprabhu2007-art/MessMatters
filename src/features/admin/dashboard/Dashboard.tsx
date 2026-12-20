@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   Area,
@@ -61,6 +62,11 @@ function Ranking({
 export function Dashboard() {
   const [range, setRange] = useState(14)
   const query = useQuery({ queryKey: keys.dashboard(range), queryFn: () => api.dashboard(range) })
+  const weekly = useQuery({ queryKey: keys.weeklyMenu, queryFn: api.weeklyMenu })
+  const templates = weekly.data ?? []
+  const expectedDiners = templates.length
+    ? Math.round(templates.reduce((sum, meal) => sum + meal.servings, 0) / templates.length)
+    : null
   const data = query.data
   const metrics = data
     ? ([
@@ -92,6 +98,18 @@ export function Dashboard() {
           </label>
         }
       />
+      {expectedDiners !== null && (
+        <div className="card panel between">
+          <div>
+            <h2>Expected diners per meal</h2>
+            <strong>{expectedDiners.toLocaleString('en-IN')}</strong>
+            <p>Estimated average from the weekly meal plan.</p>
+          </div>
+          <Link className="button secondary" to="/admin/menu">
+            Edit servings
+          </Link>
+        </div>
+      )}
       <QueryState loading={query.isPending} error={query.error} retry={query.refetch} />
       {data && (
         <div className="stack">

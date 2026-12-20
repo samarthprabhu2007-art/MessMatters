@@ -71,6 +71,12 @@ export const mealInput = z.object({
   specialDayLabel: z.string().trim().max(100).optional(),
   servings: z.number().int().min(1).max(10000),
 })
+export const weeklyMealInput = mealInput
+  .omit({ date: true, isSpecialDay: true, specialDayLabel: true })
+  .extend({
+    weekday: z.number().int().min(0).max(6),
+  })
+export type WeeklyMeal = z.infer<typeof weeklyMealInput>
 export const mealSchema = mealInput.extend({
   id,
   items: z.array(itemSchema),

@@ -1,13 +1,19 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Pencil, Plus } from 'lucide-react'
 import type { z } from 'zod'
 import { api, keys } from '../../../shared/api/client'
-import { itemInput, mealInput, slots, type Meal, type MenuItem } from '../../../shared/api/schema'
 import {
-  Badge,
+  itemInput,
+  weeklyMealInput,
+  slots,
+  type WeeklyMeal,
+  type MenuItem,
+} from '../../../shared/api/schema'
+import {
   Diet,
   Empty,
   Field,
@@ -16,9 +22,9 @@ import {
   QueryState,
   Submit,
 } from '../../../shared/components/ui'
-import { dateLabel, label, money, today } from '../../../shared/lib/dates'
+import { label, money, today } from '../../../shared/lib/dates'
 import { useNotice } from '../../../shared/lib/ui'
-type MealValues = z.infer<typeof mealInput>
+type MealValues = WeeklyMeal
 type ItemValues = z.infer<typeof itemInput>
 function useSaved(onClose: () => void, message: string) {
   const client = useQueryClient(),
@@ -31,46 +37,65 @@ function useSaved(onClose: () => void, message: string) {
 }
 function MealForm({
   meal,
-  day,
+  weekday,
   items,
   onClose,
 }: {
-  meal?: Meal
-  day: string
+  meal?: WeeklyMeal
+  weekday: number
   items: MenuItem[]
   onClose: () => void
 }) {
   const form = useForm<MealValues>({
-    resolver: zodResolver(mealInput),
+    resolver: zodResolver(weeklyMealInput),
     defaultValues: meal ?? {
-      date: day,
+      weekday,
       slot: 'breakfast',
       itemIds: [],
-      servings: 150,
-      isSpecialDay: false,
-      specialDayLabel: '',
+      servings: 2000,
     },
   })
   const mutation = useMutation({
-    mutationFn: (body: MealValues) => api.saveMeal(meal?.id, body),
-    onSuccess: useSaved(onClose, 'Meal saved.'),
+    mutationFn: (body: MealValues) => api.saveWeeklyMeal(body),
+    onSuccess: useSaved(onClose, 'Weekly meal saved.'),
   })
   const { errors } = form.formState
   const selected = form.watch('itemIds')
+  const [search, setSearch] = useState('')
   return (
     <form className="form" onSubmit={form.handleSubmit((body) => mutation.mutate(body))}>
       <div className="two-grid">
-        <Field label="Meal date" error={errors.date?.message}>
-          <input type="date" {...form.register('date')} />
+        <Field label="Day of week" error={errors.weekday?.message}>
+          {meal ? (
+            <>
+              <input type="hidden" {...form.register('weekday', { valueAsNumber: true })} />
+              <span>{weekdays[(meal.weekday + 6) % 7]}</span>
+            </>
+          ) : (
+            <select {...form.register('weekday', { valueAsNumber: true })}>
+              {weekdays.map((name, index) => (
+                <option key={name} value={(index + 1) % 7}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
         </Field>
         <Field label="Meal slot" error={errors.slot?.message}>
-          <select {...form.register('slot')}>
-            {slots.map((slot) => (
-              <option key={slot} value={slot}>
-                {label(slot)}
-              </option>
-            ))}
-          </select>
+          {meal ? (
+            <>
+              <input type="hidden" {...form.register('slot')} />
+              <span>{label(meal.slot)}</span>
+            </>
+          ) : (
+            <select {...form.register('slot')}>
+              {slots.map((slot) => (
+                <option key={slot} value={slot}>
+                  {label(slot)}
+                </option>
+              ))}
+            </select>
+          )}
         </Field>
       </div>
       <Field label="Expected servings" error={errors.servings?.message}>
@@ -78,40 +103,43 @@ function MealForm({
       </Field>
       <fieldset className="field">
         <legend>Menu items</legend>
+        <input
+          aria-label="Search menu items"
+          placeholder="Search dishes"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         <div className="check-list">
-          {items.map((item) => (
-            <label className="check-row" key={item.id}>
-              <input
-                type="checkbox"
-                checked={selected.includes(item.id)}
-                onChange={(e) =>
-                  form.setValue(
-                    'itemIds',
-                    e.target.checked
-                      ? [...selected, item.id]
-                      : selected.filter((x) => x !== item.id),
-                    { shouldValidate: true },
-                  )
-                }
-              />
-              <Diet veg={item.isVeg} />
-              {item.name}
-              <small>{money(item.costPerServing)}</small>
-            </label>
-          ))}
+          {items
+            .filter((item) => item.name.toLowerCase().includes(search.toLowerCase()))
+            .map((item) => (
+              <label className="check-row" key={item.id}>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(item.id)}
+                  onChange={(e) =>
+                    form.setValue(
+                      'itemIds',
+                      e.target.checked
+                        ? [...selected, item.id]
+                        : selected.filter((x) => x !== item.id),
+                      { shouldValidate: true },
+                    )
+                  }
+                />
+                <Diet veg={item.isVeg} />
+                {item.name}
+                <small>{money(item.costPerServing)}</small>
+              </label>
+            ))}
         </div>
         {errors.itemIds && <span className="field-error">{errors.itemIds.message}</span>}
       </fieldset>
-      <label className="check-row">
-        <input type="checkbox" {...form.register('isSpecialDay')} /> Special day
-      </label>
-      {form.watch('isSpecialDay') && (
-        <Field label="Special day label" error={errors.specialDayLabel?.message}>
-          <input {...form.register('specialDayLabel')} placeholder="e.g. Festive dinner" />
-        </Field>
-      )}
+      <p className="muted">
+        Repeats every week until changed. Previously served meals keep their original menu.
+      </p>
       <Submit busy={mutation.isPending} error={mutation.error}>
-        Save meal
+        Save weekly meal
       </Submit>
     </form>
   )
@@ -151,27 +179,35 @@ function ItemForm({ item, onClose }: { item?: MenuItem; onClose: () => void }) {
     </form>
   )
 }
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export function Editor() {
-  const [day, setDay] = useState(today),
-    [tab, setTab] = useState<'meals' | 'items'>('meals'),
-    [meal, setMeal] = useState<Meal | 'new' | null>(null),
+  const [params] = useSearchParams()
+  const [weekday, setWeekday] = useState(() => new Date(today() + 'T12:00:00Z').getUTCDay()),
+    [tab, setTab] = useState<'meals' | 'items'>(() =>
+      params.get('tab') === 'items' ? 'items' : 'meals',
+    ),
+    [meal, setMeal] = useState<WeeklyMeal | 'new' | null>(null),
     [item, setItem] = useState<MenuItem | 'new' | null>(null)
   const meals = useQuery({
-    queryKey: keys.adminMeals(day, day),
-    queryFn: () => api.adminMeals(day, day),
+    queryKey: keys.weeklyMenu,
+    queryFn: api.weeklyMenu,
   })
   const items = useQuery({ queryKey: keys.items, queryFn: api.items })
   const query = tab === 'meals' ? meals : items
   const needsFirstItem = items.data?.length === 0
+  const dayMeals =
+    meals.data
+      ?.filter((m) => m.weekday === weekday)
+      .sort((a, b) => slots.indexOf(a.slot) - slots.indexOf(b.slot)) ?? []
   return (
     <>
       <Heading
         title="Menu editor"
-        sub="Plan daily meals and maintain the item catalogue."
+        sub="Set a repeating weekly menu and maintain per-serving food costs."
         action={
           <button
             className="button primary"
-            disabled={tab === 'meals' && !items.data}
+            disabled={tab === 'meals' && (!items.data || dayMeals.length === slots.length)}
             onClick={() => (tab === 'meals' && !needsFirstItem ? setMeal('new') : setItem('new'))}
           >
             <Plus size={18} /> {tab === 'meals' && !needsFirstItem ? 'Add meal' : 'Add item'}
@@ -181,35 +217,37 @@ export function Editor() {
       <div className="toolbar">
         <div className="segmented">
           <button aria-pressed={tab === 'meals'} onClick={() => setTab('meals')}>
-            Meals
+            Weekly menu
           </button>
           <button aria-pressed={tab === 'items'} onClick={() => setTab('items')}>
             Item catalogue
           </button>
         </div>
-        {tab === 'meals' && (
-          <label className="filter-control">
-            <span className="sr-only">Menu editor date</span>
-            <input
-              type="date"
-              value={day}
-              onChange={(e) => {
-                if (e.target.value) setDay(e.target.value)
-              }}
-            />
-          </label>
-        )}
       </div>
+      {tab === 'meals' && (
+        <div className="card weekday-tabs" aria-label="Day of week">
+          {weekdays.map((name, index) => (
+            <button
+              key={name}
+              aria-label={name}
+              aria-pressed={weekday === (index + 1) % 7}
+              onClick={() => setWeekday((index + 1) % 7)}
+            >
+              {name.slice(0, 3)}
+            </button>
+          ))}
+        </div>
+      )}
       <QueryState loading={query.isPending} error={query.error} retry={query.refetch} />
       {tab === 'meals' && items.isError && (
         <QueryState loading={false} error={items.error} retry={items.refetch} />
       )}
       {tab === 'meals' &&
         meals.data &&
-        (meals.data.length ? (
+        (dayMeals.length ? (
           <div className="two-grid">
-            {meals.data.map((m) => (
-              <article key={m.id} className="card panel">
+            {dayMeals.map((m) => (
+              <article key={m.slot} className="card panel">
                 <div className="between">
                   <h2>{label(m.slot)}</h2>
                   <button
@@ -221,19 +259,18 @@ export function Editor() {
                   </button>
                 </div>
                 <p>
-                  {dateLabel(m.date)} · {m.servings} servings
+                  {weekdays[(m.weekday + 6) % 7]} · {m.servings} servings
                 </p>
                 <ul className="dishes">
-                  {m.items.map((i) => (
-                    <li key={i.id}>
-                      <Diet veg={i.isVeg} />
-                      {i.name}
-                    </li>
-                  ))}
+                  {m.itemIds
+                    .flatMap((id) => (items.data ?? []).filter((i) => i.id === id))
+                    .map((i) => (
+                      <li key={i.id}>
+                        <Diet veg={i.isVeg} />
+                        {i.name}
+                      </li>
+                    ))}
                 </ul>
-                {m.isSpecialDay && (
-                  <Badge tone="warning">{m.specialDayLabel || 'Special day'}</Badge>
-                )}
               </article>
             ))}
           </div>
@@ -242,7 +279,7 @@ export function Editor() {
             title={
               needsFirstItem
                 ? 'Add a menu item to schedule your first meal'
-                : 'No meals scheduled for this date'
+                : 'No meals scheduled for this weekday'
             }
           />
         ))}
@@ -293,14 +330,14 @@ export function Editor() {
         <Modal
           open
           title={meal === 'new' ? 'Add meal' : 'Edit ' + label(meal.slot)}
-          description="Choose dishes, servings and the assigned meal slot."
+          description="Choose dishes and servings for this recurring weekday and meal slot."
           onChange={(visible) => {
             if (!visible) setMeal(null)
           }}
         >
           <MealForm
             meal={meal === 'new' ? undefined : meal}
-            day={day}
+            weekday={weekday}
             items={items.data ?? []}
             onClose={() => setMeal(null)}
           />

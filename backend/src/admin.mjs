@@ -20,6 +20,7 @@ import {
 } from './data.mjs'
 import { found, jsonBody, Problem, route, valid } from './http.mjs'
 import { listMeals } from './student.mjs'
+import { ensureWeeklyMeals, latestWeeklyMenu, saveWeeklyMenu } from './weekly.mjs'
 
 const admin = (method, path, fn) => route(method, '/admin' + path, 'admin', fn)
 const payload = async (context, schema) => valid(schema, await jsonBody(context.request))
@@ -72,10 +73,19 @@ async function saveItem(c) {
 }
 
 async function rangedMeals(db, from, to) {
+  await ensureWeeklyMeals(db, from, to)
   return rows(db.meals, { date: dateFilter(from, to) })
 }
 
 export const adminRoutes = [
+  admin('GET', '/weekly-menu', ({ db }) => latestWeeklyMenu(db)),
+  admin('PUT', '/weekly-menu', async (c) => {
+    const body = await payload(c, s.weeklyMealInput)
+    const count = await c.db.items.countDocuments({ id: { $in: body.itemIds } })
+    if (count !== body.itemIds.length) throw new Problem(400, 'Choose existing menu items only once.')
+    await saveWeeklyMenu(c.db, body)
+    return { ok: true }
+  }),
   admin('GET', '/meals', listMeals),
   admin('POST', '/meals', saveMeal),
   admin('PUT', '/meals/:id', saveMeal),
@@ -93,6 +103,10 @@ export const adminRoutes = [
     }
     await c.db.announcements.insertOne({ ...entry })
     return entry
+  }),
+  admin('DELETE', '/announcements/:id', async ({ db, id }) => {
+    if (!(await db.announcements.deleteOne({ id })).deletedCount) throw new Problem(404, 'Announcement not found.')
+    return { ok: true }
   }),
   admin('GET', '/issues', async ({ db }) => {
     const issues = await rows(db.issues, {}, { createdAt: -1 })

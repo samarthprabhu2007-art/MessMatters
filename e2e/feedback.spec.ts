@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 const afternoon = '2026-11-24T08:45:00Z'
 async function login(page: Page, role: 'student' | 'mess admin') {
-  await page.goto('/login')
+  await page.goto(role === 'student' ? '/login' : '/admin')
   await page.getByRole('button', { name: 'Continue as ' + role }).click()
   await expect(
     page.getByRole('heading', { name: role === 'student' ? "Today's Menu" : 'Mess dashboard' }),
@@ -83,4 +83,36 @@ test('360px student layout and touch navigation', async ({ page }) => {
     .getByRole('link', { name: 'Full menu' })
     .click()
   await expect(page.getByRole('heading', { name: 'Full menu', exact: true })).toBeVisible()
+})
+
+test('staff login is separate, weekly menus save, announcements can be deleted', async ({
+  page,
+}) => {
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: 'Continue as mess admin' })).toHaveCount(0)
+  await login(page, 'mess admin')
+  await page.getByRole('link', { name: 'Menu editor' }).click()
+  await page.getByRole('button', { name: 'Monday', exact: true }).click()
+  await page.getByRole('button', { name: 'Add meal' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Meal slot').selectOption('breakfast')
+  await dialog.getByLabel('Expected servings').fill('2000')
+  await dialog.getByRole('checkbox').first().check()
+  await dialog.getByRole('button', { name: 'Save weekly meal' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('Monday · 2000 servings')).toBeVisible()
+  await page.getByRole('button', { name: 'Edit breakfast' }).click()
+  await dialog.getByLabel('Expected servings').fill('2100')
+  await dialog.getByRole('button', { name: 'Save weekly meal' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('Monday · 2100 servings')).toBeVisible()
+  await page.getByRole('link', { name: 'Announcements', exact: true }).click()
+  await page.getByRole('button', { name: 'New announcement' }).click()
+  await dialog.getByLabel('Title').fill('Temporary notice')
+  await dialog.getByLabel('Message').fill('This notice can be deleted.')
+  await dialog.getByRole('button', { name: 'Post announcement' }).click()
+  await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: 'Delete Temporary notice' }).click()
+  await dialog.getByRole('button', { name: 'Delete announcement' }).click()
+  await expect(page.getByRole('heading', { name: 'Temporary notice' })).toHaveCount(0)
 })

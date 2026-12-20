@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
 import { api, keys } from '../../../shared/api/client'
@@ -17,8 +18,17 @@ export function Budget() {
     <>
       <Heading
         title="Budget planner"
-        sub="Compare daily planned spending with the target and see each meal’s cost."
+        sub="Estimated food cost from the planned menu and expected servings."
+        action={
+          <Link className="button secondary" to="/admin/menu?tab=items">
+            Edit food costs
+          </Link>
+        }
       />
+      <p className="muted">
+        Planning estimates only, not actual supplier invoices. Item prices are editable in the menu
+        catalogue.
+      </p>
       <div className="toolbar budget-toolbar">
         <Field label="From">
           <input
@@ -90,7 +100,10 @@ export function Budget() {
                             <span>
                               {label(m.slot)} <small>{m.servings} servings</small>
                             </span>
-                            <strong>{money(m.cost)}</strong>
+                            <strong>
+                              {money(m.cost)}{' '}
+                              <small>({money(m.cost / m.servings)} / serving)</small>
+                            </strong>
                           </li>
                         ))}
                       </ul>
@@ -101,7 +114,7 @@ export function Budget() {
             </div>
           </div>
         ) : (
-          <Empty title="No budget data in this range" />
+          <Empty title="No meals planned in this range" />
         ))}
     </>
   )

@@ -6,8 +6,8 @@ import { Problem, writeJson } from './http.mjs'
 import { studentRoutes } from './student.mjs'
 
 const prefix = '/api/v1'
-const allowedMethods = 'GET, POST, PUT, PATCH, OPTIONS'
-const writeMethods = new Set(['POST', 'PUT', 'PATCH'])
+const allowedMethods = 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
+const writeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 export function createApp({ db, config, verifyGoogle, logger = console }) {
   const auth = createAuth(db, config, verifyGoogle)

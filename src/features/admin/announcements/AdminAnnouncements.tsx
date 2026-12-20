@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { z } from 'zod'
 import { api, keys } from '../../../shared/api/client'
 import { announcementInput, announcementTypes } from '../../../shared/api/schema'
@@ -98,6 +98,18 @@ function Compose({ onClose }: { onClose: () => void }) {
 export function AdminAnnouncements() {
   const [open, setOpen] = useState(false)
   const query = useQuery({ queryKey: keys.adminAnnouncements, queryFn: api.adminAnnouncements })
+  const [deleting, setDeleting] = useState<{ id: string; title: string } | null>(null)
+  const client = useQueryClient()
+  const show = useNotice((s) => s.show)
+  const remove = useMutation({
+    mutationFn: (id: string) => api.deleteAnnouncement(id),
+    onSuccess: () => {
+      setDeleting(null)
+      show('Announcement deleted.')
+      void client.invalidateQueries({ queryKey: keys.adminAnnouncements })
+      void client.invalidateQueries({ queryKey: keys.announcements })
+    },
+  })
   const now = Date.now()
   return (
     <>
@@ -133,6 +145,16 @@ export function AdminAnnouncements() {
                         ? 'Scheduled'
                         : 'Live'}
                   </Badge>
+                  <button
+                    className="icon-button delete-announcement"
+                    aria-label={'Delete ' + a.title}
+                    onClick={() => {
+                      remove.reset()
+                      setDeleting(a)
+                    }}
+                  >
+                    <Trash2 size={18} />
+                  </button>
                 </div>
                 <p className="notice-body">{a.body}</p>
                 <p>
@@ -146,6 +168,38 @@ export function AdminAnnouncements() {
         ) : (
           <Empty title="No announcements yet" />
         ))}
+      {deleting && (
+        <Modal
+          open
+          title="Delete announcement?"
+          description={'This permanently removes �' + deleting.title + '� for students and staff.'}
+          onChange={(visible) => {
+            if (!visible && !remove.isPending) setDeleting(null)
+          }}
+        >
+          {remove.error && (
+            <p role="alert" className="form-error">
+              {remove.error.message}
+            </p>
+          )}
+          <div className="toolbar">
+            <button
+              className="button secondary"
+              disabled={remove.isPending}
+              onClick={() => setDeleting(null)}
+            >
+              Cancel
+            </button>
+            <button
+              className="button primary"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(deleting.id)}
+            >
+              {remove.isPending ? 'Deleting�' : 'Delete announcement'}
+            </button>
+          </div>
+        </Modal>
+      )}
       {open && (
         <Modal
           open

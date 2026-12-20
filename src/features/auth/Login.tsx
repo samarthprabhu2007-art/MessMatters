@@ -18,7 +18,7 @@ function tokenEmail(token: string) {
     return ''
   }
 }
-export function Login() {
+export function Login({ staff = false }: { staff?: boolean }) {
   const navigate = useNavigate(),
     client = useQueryClient(),
     session = useSession(),
@@ -85,57 +85,69 @@ export function Login() {
             <ShieldCheck size={23} />
           </span>
           <h1>
-            Welcome to
-            <br />
-            Mess Matters
+            {staff ? (
+              'Mess staff sign-in'
+            ) : (
+              <>
+                Welcome to
+                <br />
+                Mess Matters
+              </>
+            )}
           </h1>
-          <p>Students sign in with their RVCE Google account.</p>
-          {env.VITE_GOOGLE_CLIENT_ID && (
-            <GoogleOAuthProvider clientId={env.VITE_GOOGLE_CLIENT_ID}>
-              <GoogleLogin
-                hosted_domain={env.VITE_ALLOWED_EMAIL_DOMAIN}
-                onSuccess={(result) => google(result.credential)}
-                onError={() => setError('Google sign-in failed. Please try again.')}
-              />
-            </GoogleOAuthProvider>
+          <p>
+            {staff
+              ? 'Sign in with your mess staff credentials.'
+              : 'Students sign in with their RVCE Google account.'}
+          </p>
+          {!staff && env.VITE_GOOGLE_CLIENT_ID && (
+            <div className="google-signin" aria-label="Student sign-in">
+              <GoogleOAuthProvider clientId={env.VITE_GOOGLE_CLIENT_ID}>
+                <GoogleLogin
+                  hosted_domain={env.VITE_ALLOWED_EMAIL_DOMAIN}
+                  theme="outline"
+                  shape="pill"
+                  size="large"
+                  text="continue_with"
+                  width="280"
+                  onSuccess={(result) => google(result.credential)}
+                  onError={() => setError('Google sign-in failed. Please try again.')}
+                />
+              </GoogleOAuthProvider>
+              <small>Use your @{env.VITE_ALLOWED_EMAIL_DOMAIN} email.</small>
+            </div>
           )}
-          {!env.VITE_GOOGLE_CLIENT_ID && !env.VITE_ENABLE_MSW && (
+          {!staff && !env.VITE_GOOGLE_CLIENT_ID && !env.VITE_ENABLE_MSW && (
             <p className="form-error">
               Google sign-in is unavailable. Ask your administrator to configure it.
             </p>
           )}
-          {!env.VITE_ENABLE_MSW && (
-            <details>
-              <summary>Mess staff sign-in</summary>
-              <form className="form" onSubmit={staffSignIn}>
-                <Field label="Staff email">
-                  <input name="email" type="email" autoComplete="username" required />
-                </Field>
-                <Field label="Password">
-                  <input name="password" type="password" autoComplete="current-password" required />
-                </Field>
-                <button className="button primary" disabled={login.isPending}>
-                  Sign in as staff
-                </button>
-              </form>
-            </details>
+          {staff && !env.VITE_ENABLE_MSW && (
+            <form className="form staff-signin" onSubmit={staffSignIn}>
+              <Field label="Staff email">
+                <input name="email" type="email" autoComplete="username" required />
+              </Field>
+              <Field label="Password">
+                <input name="password" type="password" autoComplete="current-password" required />
+              </Field>
+              <button className="button primary" disabled={login.isPending}>
+                Sign in as staff <ArrowRight size={17} />
+              </button>
+            </form>
           )}
           {env.VITE_ENABLE_MSW && (
             <div className="demo-choices">
-              <p className="eyebrow">TRY THE DEMO</p>
               <button
                 className="button primary"
                 disabled={login.isPending}
-                onClick={() => login.mutate('demo:student@' + env.VITE_ALLOWED_EMAIL_DOMAIN)}
+                onClick={() =>
+                  login.mutate(
+                    'demo:' + (staff ? 'admin' : 'student') + '@' + env.VITE_ALLOWED_EMAIL_DOMAIN,
+                  )
+                }
               >
-                <UserRound size={17} /> Continue as student <ArrowRight size={17} />
-              </button>
-              <button
-                className="button secondary"
-                disabled={login.isPending}
-                onClick={() => login.mutate('demo:admin@' + env.VITE_ALLOWED_EMAIL_DOMAIN)}
-              >
-                <ShieldCheck size={17} /> Continue as mess admin <ArrowRight size={17} />
+                {staff ? <ShieldCheck size={17} /> : <UserRound size={17} />}
+                {staff ? 'Continue as mess admin' : 'Continue as student'} <ArrowRight size={17} />
               </button>
             </div>
           )}

@@ -20,7 +20,7 @@ const values = z.object({
     .regex(/^[A-Za-z0-9_-]+$/)
     .default('mess_matters'),
   SESSION_HOURS: z.coerce.number().int().min(1).max(720).default(168),
-  DAILY_BUDGET_INR: z.coerce.number().min(0).max(1e9).default(32000),
+  DAILY_BUDGET_INR: z.coerce.number().min(0).max(1e9).default(400000),
   DEVIATION_CONFIRMATION_COUNT: z.coerce.number().int().min(1).max(100).default(3),
 })
 

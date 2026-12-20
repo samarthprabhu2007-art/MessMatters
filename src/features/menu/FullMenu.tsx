@@ -38,7 +38,7 @@ export function FullMenu() {
     <>
       <Heading
         title="Full menu"
-        sub="Browse what’s planned for the week or month."
+        sub="Browse the repeating weekly menu and check any specific date."
         action={
           <div className="segmented" aria-label="Menu view">
             {(['week', 'month'] as const).map((view) => (

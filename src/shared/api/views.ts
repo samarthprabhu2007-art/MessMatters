@@ -8,6 +8,7 @@ import type {
   Poll,
   PollOption,
   User,
+  WeeklyMeal,
   mealInput,
   ratingSchema,
 } from './schema'
@@ -19,6 +20,7 @@ export type StoredPoll = Omit<Poll, 'myVote' | 'counts'> & { base: Poll['counts'
 export type Database = {
   items: MenuItem[]
   meals: StoredMeal[]
+  weeklyMenu?: WeeklyMeal[]
   ratings: z.infer<typeof ratingSchema>[]
   issues: Issue[]
   deviations: {

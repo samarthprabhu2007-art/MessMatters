@@ -8,6 +8,7 @@ import { at, shift, times, today } from '../../src/shared/lib/dates.ts'
 import { createApp } from '../src/app.mjs'
 import { collections, prepareDatabase } from '../src/database.mjs'
 import { hashPassword } from '../src/password.mjs'
+import { seedDecemberMenu } from '../src/weekly.mjs'
 
 const origin = 'http://localhost:5173'
 
@@ -275,6 +276,68 @@ test('API serves the existing frontend contract with persistent MongoDB state', 
   })
   assert.equal(report.deviations.length, 1)
   assert.equal(report.favourites[0].count, 1)
+  const notice = (await request('/admin/announcements', { cookie: admin })).value[0]
+  await request('/admin/announcements/' + notice.id, {
+    cookie: student,
+    method: 'DELETE',
+    status: 403,
+  })
+  await request('/admin/announcements/' + notice.id, {
+    cookie: admin,
+    method: 'DELETE',
+    source: 'https://elsewhere.example',
+    status: 403,
+  })
+  await request('/admin/announcements/' + notice.id, {
+    cookie: admin,
+    method: 'DELETE',
+    schema: s.okSchema,
+  })
+  assert.equal((await request('/announcements', { cookie: student })).value.length, 0)
+
+  await seedDecemberMenu(db)
+  await seedDecemberMenu(db)
+  const templates = (
+    await request('/admin/weekly-menu', { cookie: admin, schema: s.weeklyMealInput.array() })
+  ).value
+  assert.equal(templates.length, 28)
+  assert.ok(templates.every((template) => template.servings === 2000))
+  const next = shift(today(), 7)
+  const later = shift(next, 7)
+  const weekday = new Date(next + 'T12:00:00Z').getUTCDay()
+  const template = templates.find(
+    (entry) => entry.weekday === weekday && entry.slot === 'breakfast',
+  )
+  const fetchDate = async (date) =>
+    (
+      await request('/meals?from=' + date + '&to=' + date, {
+        cookie: student,
+        schema: s.mealSchema.array(),
+      })
+    ).value.find((meal) => meal.slot === 'breakfast')
+  const before = await fetchDate(next)
+  assert.deepEqual(before.itemIds, template.itemIds)
+  await request('/admin/weekly-menu', {
+    cookie: student,
+    method: 'PUT',
+    body: template,
+    status: 403,
+  })
+  await request('/admin/weekly-menu', {
+    cookie: admin,
+    method: 'PUT',
+    body: { ...template, itemIds: [item.id], servings: 2100 },
+    schema: s.okSchema,
+  })
+  const updated = await fetchDate(next)
+  assert.equal(updated.id, before.id)
+  assert.deepEqual(updated.itemIds, [item.id])
+  assert.equal(updated.servings, 2100)
+  assert.deepEqual((await fetchDate(later)).itemIds, [item.id])
+  assert.equal(
+    (await request(path, { cookie: student, schema: s.mealSchema })).value.ratingsCount,
+    detail.ratingsCount,
+  )
   await request('/auth/logout', { cookie: student, method: 'POST', schema: s.okSchema })
   await request('/me', { cookie: student, status: 401 })
 })

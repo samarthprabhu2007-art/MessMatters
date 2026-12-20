@@ -941,3 +941,43 @@ tbody tr:last-child td {
     grid-template-columns: 1fr;
   }
 }
+
+.google-signin {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.google-signin small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.staff-signin .button {
+  min-height: 48px;
+  justify-content: space-between;
+}
+.delete-announcement {
+  color: var(--red-ink);
+  flex-shrink: 0;
+}
+.weekday-tabs {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px;
+}
+.weekday-tabs button {
+  padding: 12px 4px;
+  border-radius: 9px;
+}
+.weekday-tabs button[aria-pressed='true'] {
+  background: var(--mint, #e2eee6);
+  color: #174a3a;
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .weekday-tabs {
+    gap: 2px;
+    padding: 4px;
+    font-size: 12px;
+  }
+}

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { ensureWeeklyMeals } from './weekly.mjs'
 import { z } from 'zod'
 import * as s from '../../src/shared/api/schema.ts'
 import { at, ratingWindow, times, today } from '../../src/shared/lib/dates.ts'
@@ -32,6 +33,7 @@ const activePoll = (poll) => Date.parse(poll.closesAt) > Date.now()
 
 export async function listMeals({ db, url, user, config }) {
   const [from, to] = dateRange(url)
+  await ensureWeeklyMeals(db, from, to)
   const meals = await rows(db.meals, { date: dateFilter(from, to) }, { date: 1, slot: 1 })
   const data = await mealData(db, meals)
   return meals
@@ -61,6 +63,8 @@ function validatePhoto(photo) {
 export const studentRoutes = [
   get('/meals', listMeals),
   get('/meals/:id', async ({ db, id, user, config }) => {
+    const initial = await find(db.meals, id)
+    await ensureWeeklyMeals(db, initial.date, initial.date)
     const meal = await find(db.meals, id)
     return mealView(await mealData(db, [meal]), meal, user, config.deviationThreshold)
   }),
