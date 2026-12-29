@@ -37,7 +37,7 @@ export function AdminIssues() {
         sub="Review anonymous student reports and update their status."
       />
       <div className="toolbar">
-        <span className="self-center">Live + sample data</span>
+        <span className="self-center">Live data</span>
         <label className="filter-control">
           <span className="sr-only">Filter by status</span>
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
