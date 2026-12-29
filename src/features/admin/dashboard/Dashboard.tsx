@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -21,6 +21,7 @@ import {
 import { api, keys } from '../../../shared/api/client'
 import { Empty, Heading, QueryState } from '../../../shared/components/ui'
 import { dateLabel, label } from '../../../shared/lib/dates'
+import { simulatePilot, simulationFrom, simulationTo } from './simulation'
 type DashboardData = Awaited<ReturnType<typeof api.dashboard>>
 function Ranking({
   title,
@@ -61,13 +62,24 @@ function Ranking({
 }
 export function Dashboard() {
   const [range, setRange] = useState(14)
-  const query = useQuery({ queryKey: keys.dashboard(range), queryFn: () => api.dashboard(range) })
+  const [simulated, setSimulated] = useState(false)
+  const query = useQuery({
+    queryKey: keys.dashboard(range),
+    queryFn: () => api.dashboard(range),
+    enabled: !simulated,
+  })
+  const sample = useQuery({
+    queryKey: keys.adminMeals(simulationFrom, simulationTo),
+    queryFn: () => api.adminMeals(simulationFrom, simulationTo),
+    enabled: simulated,
+  })
+  const pilot = useMemo(() => (sample.data ? simulatePilot(sample.data) : undefined), [sample.data])
   const weekly = useQuery({ queryKey: keys.weeklyMenu, queryFn: api.weeklyMenu })
   const templates = weekly.data ?? []
   const expectedDiners = templates.length
     ? Math.round(templates.reduce((sum, meal) => sum + meal.servings, 0) / templates.length)
     : null
-  const data = query.data
+  const data = simulated ? pilot?.dashboard : query.data
   const metrics = data
     ? ([
         [
@@ -84,20 +96,53 @@ export function Dashboard() {
   return (
     <>
       <Heading
-        title="Mess dashboard"
-        sub="Review meal feedback, menu changes and issues across the hostel mess."
+        title={simulated ? 'Simulated pilot dashboard' : 'Mess dashboard'}
+        sub={
+          simulated
+            ? 'Synthetic demonstration only — not actual student submissions.'
+            : 'Review meal feedback, menu changes and issues across the hostel mess.'
+        }
         action={
-          <label className="filter-control">
-            <span className="sr-only">Dashboard date range</span>
-            <select value={range} onChange={(e) => setRange(Number(e.target.value))}>
-              <option value={7}>Last 7 days</option>
-              <option value={14}>Last 14 days</option>
-              <option value={30}>Last 30 days</option>
-              <option value={60}>Last 60 days</option>
-            </select>
-          </label>
+          simulated ? (
+            <button className="button secondary" onClick={() => setSimulated(false)}>
+              Return to live data
+            </button>
+          ) : (
+            <label className="filter-control">
+              <span className="sr-only">Dashboard date range</span>
+              <select value={range} onChange={(e) => setRange(Number(e.target.value))}>
+                <option value={7}>Last 7 days</option>
+                <option value={14}>Last 14 days</option>
+                <option value={30}>Last 30 days</option>
+                <option value={60}>Last 60 days</option>
+              </select>
+            </label>
+          )
         }
       />
+      {simulated ? (
+        <div className="card panel stack" role="status">
+          <h2>Simulation • 14–29 December 2026</h2>
+          <p>
+            32 fictional students: 20 highly active, 5 moderately active and 7 occasional. Generated
+            from the published meal schedule for software demonstration. No genuine submissions,
+            accounts or announcements are modified.
+          </p>
+          {sample.data && !sample.data.length && (
+            <p>No published meals are available for this period.</p>
+          )}
+        </div>
+      ) : (
+        <div className="card panel between">
+          <div>
+            <h2>Test with sample data</h2>
+            <p>Explore the dashboard using a separate synthetic pilot dataset.</p>
+          </div>
+          <button className="button secondary" onClick={() => setSimulated(true)}>
+            Open simulation
+          </button>
+        </div>
+      )}
       {expectedDiners !== null && (
         <div className="card panel between">
           <div>
@@ -110,7 +155,11 @@ export function Dashboard() {
           </Link>
         </div>
       )}
-      <QueryState loading={query.isPending} error={query.error} retry={query.refetch} />
+      {simulated ? (
+        <QueryState loading={sample.isPending} error={sample.error} retry={sample.refetch} />
+      ) : (
+        <QueryState loading={query.isPending} error={query.error} retry={query.refetch} />
+      )}
       {data && (
         <div className="stack">
           <div className="metric-grid">
@@ -128,7 +177,11 @@ export function Dashboard() {
           <div className="dashboard-charts">
             <section className="card panel">
               <h2>Ratings over time</h2>
-              <p>Daily average from submitted star ratings.</p>
+              <p>
+                {simulated
+                  ? 'Daily average from synthetic star ratings.'
+                  : 'Daily average from submitted star ratings.'}
+              </p>
               {data.trend.length ? (
                 <>
                   <div className="chart" aria-hidden="true">
@@ -216,6 +269,25 @@ export function Dashboard() {
             <Ranking title="Highest-rated meals" meals={data.best} best />
             <Ranking title="Lowest-rated meals" meals={data.worst} />
           </div>
+          {simulated && pilot && (
+            <section className="card panel">
+              <h2>Simulated feedback examples</h2>
+              <ul className="row-list">
+                {pilot.db.issues
+                  .slice(-10)
+                  .reverse()
+                  .map((issue) => (
+                    <li key={issue.id}>
+                      <strong>{issue.text}</strong>
+                      <small>
+                        Simulation ·{' '}
+                        {dateLabel(pilot.db.meals.find((m) => m.id === issue.mealId)!.date)}
+                      </small>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          )}
         </div>
       )}
     </>
