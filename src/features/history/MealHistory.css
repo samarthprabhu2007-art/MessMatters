@@ -1,0 +1,109 @@
+.meal-history {
+  margin-top: 24px;
+}
+.history-heading,
+.history-date {
+  flex-wrap: wrap;
+}
+.history-days {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 4px;
+  margin: 18px 0;
+}
+.history-days button {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  padding: 8px 0;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.history-days button:hover,
+.history-days button[aria-pressed='true'] {
+  background: var(--green-bg);
+  color: var(--green-ink);
+}
+.history-days button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--green-ink);
+}
+.history-bar {
+  display: flex;
+  align-items: end;
+  width: 55%;
+  height: 65px;
+  border-radius: 5px;
+  background: var(--subtle);
+}
+.history-bar i {
+  background: var(--positive);
+  border-radius: 5px;
+  width: 100%;
+}
+.history-days button[aria-pressed='true'] i {
+  background: var(--green-ink);
+}
+.history-date {
+  margin-bottom: 12px;
+}
+.history-date span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.meal-history > p {
+  margin-bottom: 14px;
+}
+.history-meal {
+  background: var(--subtle);
+  padding: 16px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.history-meal h3 {
+  font-size: 15px;
+}
+.history-meal blockquote {
+  border-left: 3px solid var(--positive);
+  padding-left: 10px;
+  margin: 12px 0;
+}
+.meal-history summary {
+  margin-top: 12px;
+  cursor: pointer;
+  color: var(--green-ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.history-reviews {
+  margin-top: 18px;
+}
+.history-note {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+@media (max-width: 1050px) {
+  .history-days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .history-bar {
+    height: 32px;
+  }
+  .history-days button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 420px) {
+  .history-days {
+    gap: 2px;
+  }
+  .history-days button {
+    font-size: 10px;
+  }
+}

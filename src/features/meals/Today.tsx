@@ -1,3 +1,4 @@
+import { MealHistory } from '../history/MealHistory'
 import {
   ArrowRight,
   CalendarDays,
@@ -163,6 +164,7 @@ export function Today() {
           </Link>
         </aside>
       </div>
+      <MealHistory />
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { MealHistory } from '../history/MealHistory'
 import { useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, keys } from '../../shared/api/client'
@@ -36,6 +37,7 @@ export function MealDetail() {
           <MealDetailDetails meal={query.data} />
         </div>
       )}
+      {query.data && <MealHistory date={query.data.date} slot={query.data.slot} />}
     </>
   )
 }

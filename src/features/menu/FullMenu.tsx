@@ -1,3 +1,4 @@
+import { MealHistory } from '../history/MealHistory'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -132,6 +133,7 @@ export function FullMenu() {
         ) : (
           <Empty title="No menu planned for this date" />
         ))}
+      <MealHistory date={selected} />
     </>
   )
 }
