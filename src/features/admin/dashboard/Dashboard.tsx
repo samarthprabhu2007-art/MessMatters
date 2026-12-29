@@ -63,12 +63,11 @@ function Ranking({
 }
 export function Dashboard() {
   const [range, setRange] = useState(14)
-  const [includeSamples, setIncludeSamples] = useState(true)
   const to = today()
   const from = shift(to, 1 - range)
-  const samples = includeSamples ? samplesInRange(from, to) : []
+  const samples = samplesInRange(from, to)
   const query = useQuery({
-    queryKey: [...keys.dashboard(range), to, includeSamples],
+    queryKey: [...keys.dashboard(range), to],
     queryFn: async () => {
       const live = await api.dashboard(range)
       if (!samples.length) return live
@@ -102,15 +101,7 @@ export function Dashboard() {
         sub="Review meal feedback, menu changes and issues across the hostel mess."
         action={
           <div className="toolbar">
-            <select
-              className="filter-control"
-              aria-label="Dashboard data source"
-              value={includeSamples ? 'all' : 'live'}
-              onChange={(e) => setIncludeSamples(e.target.value === 'all')}
-            >
-              <option value="all">Live + sample data</option>
-              <option value="live">Live only</option>
-            </select>
+            <span className="self-center">Live + sample data</span>
             <label className="filter-control">
               <span className="sr-only">Dashboard date range</span>
               <select value={range} onChange={(e) => setRange(Number(e.target.value))}>
@@ -252,7 +243,7 @@ export function Dashboard() {
           </div>
         </div>
       )}
-      {includeSamples && <MealHistory />}
+      <MealHistory />
     </>
   )
 }

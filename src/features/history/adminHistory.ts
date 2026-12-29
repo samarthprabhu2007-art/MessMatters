@@ -20,10 +20,8 @@ export const sampleIssues: Report[] = historyMeals.flatMap((m) =>
     : [],
 )
 
-export function issueRows(live: Report[], includeSamples: boolean) {
-  return includeSamples
-    ? [...live, ...sampleIssues].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-    : live
+export function issueRows(live: Report[]) {
+  return [...live, ...sampleIssues].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
 }
 
 export const samplesInRange = (from: string, to: string) =>

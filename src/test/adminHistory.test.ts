@@ -17,7 +17,7 @@ const empty = {
 it('shows the same reports in the issue list, totals and categories', () => {
   const samples = samplesInRange('2026-12-16', '2026-12-29')
   const dashboard = withHistory(empty, [], samples)
-  const rows = issueRows([], true)
+  const rows = issueRows([])
   expect(dashboard).toMatchObject({ responses: 374, average: 3.1, issues: 15 })
   expect(dashboard.trend).toHaveLength(14)
   expect(dashboard.best).toHaveLength(5)
@@ -27,7 +27,8 @@ it('shows the same reports in the issue list, totals and categories', () => {
   expect(rows.filter((r) => r.status === 'open')).toHaveLength(2)
   for (const c of dashboard.categories)
     expect(c.count).toBe(rows.filter((i) => i.category === c.name).length)
-  expect(issueRows([], false)).toEqual([])
+  const live = { ...rows[0], id: 'live', sample: false, createdAt: '2026-12-30T00:00:00Z' }
+  expect(issueRows([live])).toEqual([live, ...rows])
   expect(withHistory(empty, [], samplesInRange('2027-01-01', '2027-01-14'))).toBe(empty)
 })
 

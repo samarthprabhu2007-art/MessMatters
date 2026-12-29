@@ -7,7 +7,6 @@ import { Badge, Empty, Heading, Modal, QueryState } from '../../../shared/compon
 import { dateLabel, dateTimeLabel, label } from '../../../shared/lib/dates'
 import { useNotice } from '../../../shared/lib/ui'
 export function AdminIssues() {
-  const [includeSamples, setIncludeSamples] = useState(true)
   const [status, setStatus] = useState('all'),
     [category, setCategory] = useState('all'),
     [photo, setPhoto] = useState<Issue | null>(null)
@@ -26,7 +25,7 @@ export function AdminIssues() {
   })
   const rows =
     query.data &&
-    issueRows(query.data, includeSamples).filter(
+    issueRows(query.data).filter(
       (i) =>
         (status === 'all' || i.status === status) &&
         (category === 'all' || i.category === category),
@@ -38,16 +37,7 @@ export function AdminIssues() {
         sub="Review anonymous student reports and update their status."
       />
       <div className="toolbar">
-        <label className="filter-control">
-          <span className="sr-only">Issue source</span>
-          <select
-            value={includeSamples ? 'all' : 'live'}
-            onChange={(e) => setIncludeSamples(e.target.value === 'all')}
-          >
-            <option value="all">Live + sample data</option>
-            <option value="live">Live only</option>
-          </select>
-        </label>
+        <span className="self-center">Live + sample data</span>
         <label className="filter-control">
           <span className="sr-only">Filter by status</span>
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
