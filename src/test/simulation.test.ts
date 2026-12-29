@@ -33,6 +33,11 @@ describe('synthetic pilot', () => {
     expect(simulatePilot(meals)).toEqual(result)
     expect(JSON.stringify(meals)).toBe(original)
     expect(result.participants).toBe(32)
+    expect(new Set(result.students.map((student) => student.name)).size).toBe(32)
+    expect(new Set(result.feedbackExamples.map((issue) => issue.text)).size).toBe(
+      result.feedbackExamples.length,
+    )
+    expect(result.feedbackExamples.length).toBeGreaterThan(5)
     expect(new Set(result.students.map((student) => student.email)).size).toBe(32)
     expect(result.students.every((student) => student.email.startsWith('messmatters.demo'))).toBe(
       true,

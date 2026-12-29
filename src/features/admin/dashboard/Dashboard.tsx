@@ -325,18 +325,16 @@ export function Dashboard() {
             <section className="card panel">
               <h2>Simulated feedback examples</h2>
               <ul className="row-list">
-                {pilot.db.issues
-                  .slice(-10)
-                  .reverse()
-                  .map((issue) => (
-                    <li key={issue.id}>
-                      <strong>{issue.text}</strong>
-                      <small>
-                        Simulation ·{' '}
-                        {dateLabel(pilot.db.meals.find((m) => m.id === issue.mealId)!.date)}
-                      </small>
-                    </li>
-                  ))}
+                {pilot.feedbackExamples.map((issue) => (
+                  <li key={issue.id}>
+                    <strong>{issue.text}</strong>
+                    <small>
+                      Simulation ·{' '}
+                      {dateLabel(pilot.db.meals.find((m) => m.id === issue.mealId)!.date)} ·{' '}
+                      {label(pilot.db.meals.find((m) => m.id === issue.mealId)!.slot)}
+                    </small>
+                  </li>
+                ))}
               </ul>
             </section>
           )}

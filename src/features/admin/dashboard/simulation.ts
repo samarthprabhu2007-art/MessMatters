@@ -6,6 +6,81 @@ export const simulationFrom = '2026-12-14'
 export const simulationTo = '2026-12-29'
 export const simulationGroups = { active: 20, moderate: 5, occasional: 7 }
 
+const fictionalNames = [
+  'John Doe',
+  'Jane Doe',
+  'Alex Doe',
+  'Jordan Doe',
+  'Taylor Doe',
+  'Casey Doe',
+  'Morgan Doe',
+  'Riley Doe',
+  'Jamie Doe',
+  'Sam Doe',
+  'Avery Doe',
+  'Robin Doe',
+  'Cameron Doe',
+  'Drew Doe',
+  'Charlie Doe',
+  'Reese Doe',
+  'Skyler Doe',
+  'Blake Doe',
+  'Quinn Doe',
+  'Rowan Doe',
+  'Emerson Doe',
+  'Parker Doe',
+  'Finley Doe',
+  'Hayden Doe',
+  'Dakota Doe',
+  'Kendall Doe',
+  'Marley Doe',
+  'Terry Doe',
+  'Sidney Doe',
+  'Jesse Doe',
+  'Bailey Doe',
+  'Rory Doe',
+]
+
+const complaintTemplates = {
+  oily: [
+    'Food was quite oily today.',
+    'The curry had too much oil.',
+    'Less oil would make this meal better.',
+  ],
+  cold: [
+    'Chapatis were cold when served.',
+    'The rotis were already cold by serving time.',
+    'Please serve the chapatis warm.',
+  ],
+  shortage: [
+    'A dish ran out before the end of the meal.',
+    'There was not enough food at the counter.',
+    'Some items were unavailable by the time I arrived.',
+  ],
+  hygiene: [
+    'The serving counter needed cleaning.',
+    'Please check the cleanliness of the plates.',
+    'The dining area could have been cleaner.',
+  ],
+  changed: [
+    'The meal served differed from the published menu.',
+    'One of the listed dishes was missing.',
+    'Please update the menu when items change.',
+  ],
+  taste: [
+    'The seasoning was a little bland.',
+    'The flavour could be improved.',
+    'The taste was inconsistent today.',
+    'The spices were not balanced.',
+    'The meal needed more flavour.',
+    'The texture could have been better.',
+    'The preparation was below expectations.',
+    'The food could have been served fresher.',
+    'The seasoning needs some improvement.',
+    'The taste was average today.',
+  ],
+}
+
 function seededRandom() {
   let state = 14122026
   return () => {
@@ -30,7 +105,7 @@ export function simulatePilot(source: Meal[]) {
   }
   const students = Array.from({ length: 32 }, (_, index) => ({
     id: 'simulation-student-' + (index + 1),
-    name: 'Test Student ' + String(index + 1).padStart(2, '0'),
+    name: fictionalNames[index],
     email: 'messmatters.demo' + String(index + 1).padStart(2, '0') + '@rvce.edu.in',
     activity: index < 20 ? 'Highly active' : index < 25 ? 'Moderately active' : 'Occasional',
     participation: (index < 20 ? 0.62 : index < 25 ? 0.29 : 0.09) * (0.8 + random() * 0.4),
@@ -89,28 +164,30 @@ export function simulatePilot(source: Meal[]) {
       })
       if (changed && random() < 0.4) responders.push(student.id)
       if (stars <= 3 && random() < 0.13) {
-        const issue = oily
-          ? { category: 'taste' as const, text: 'Food was excessively oily.' }
+        const kind = oily
+          ? 'oily'
           : cold
-            ? { category: 'taste' as const, text: 'Chapatis were cold when served.' }
+            ? 'cold'
             : shortage
-              ? {
-                  category: 'quantity' as const,
-                  text: 'A dish ran out before the end of the meal.',
-                }
+              ? 'shortage'
               : hygiene
-                ? {
-                    category: 'hygiene' as const,
-                    text: 'A cleanliness concern near the serving counter.',
-                  }
+                ? 'hygiene'
                 : changed
-                  ? {
-                      category: 'other' as const,
-                      text: 'The served meal differed from the published menu.',
-                    }
-                  : { category: 'taste' as const, text: 'Taste and seasoning could be improved.' }
+                  ? 'changed'
+                  : 'taste'
+        const category =
+          kind === 'shortage'
+            ? 'quantity'
+            : kind === 'hygiene'
+              ? 'hygiene'
+              : kind === 'changed'
+                ? 'other'
+                : 'taste'
+        const templates = complaintTemplates[kind]
+        const text = templates[db.issues.length % templates.length]
         db.issues.push({
-          ...issue,
+          category,
+          text,
           id: 'simulation-issue-' + meal.id + '-' + student.id,
           mealId: meal.id,
           createdAt,
@@ -136,5 +213,8 @@ export function simulatePilot(source: Meal[]) {
     dashboard: dashboardView(db, simulationFrom, simulationTo),
     participants: students.length,
     students: students.map(({ id, name, email, activity }) => ({ id, name, email, activity })),
+    feedbackExamples: [...new Map(db.issues.map((issue) => [issue.text, issue])).values()]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 10),
   }
 }
