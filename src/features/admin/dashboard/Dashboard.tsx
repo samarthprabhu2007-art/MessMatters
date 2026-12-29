@@ -143,7 +143,7 @@ export function Dashboard() {
                   <small>{samples.reduce((n, m) => n + m.count, 0)} ratings</small>
                 )}
                 {samples.length > 0 && title === 'Average rating' && (
-                  <small>Includes sample data</small>
+                  <small>data</small>
                 )}
                 {title === 'Menu deviations' && <small>{data.confirmedDeviations} confirmed</small>}
               </article>
