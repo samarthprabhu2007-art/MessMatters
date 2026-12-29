@@ -23,6 +23,57 @@ import { Empty, Heading, QueryState } from '../../../shared/components/ui'
 import { dateLabel, label } from '../../../shared/lib/dates'
 import { simulatePilot, simulationFrom, simulationTo } from './simulation'
 type DashboardData = Awaited<ReturnType<typeof api.dashboard>>
+function SimulatedStudentRatings({ pilot }: { pilot: ReturnType<typeof simulatePilot> }) {
+  const [studentId, setStudentId] = useState(pilot.students[0].id)
+  const student = pilot.students.find((entry) => entry.id === studentId)!
+  const meals = new Map(pilot.db.meals.map((meal) => [meal.id, meal]))
+  const items = new Map(pilot.db.items.map((item) => [item.id, item.name]))
+  const ratings = pilot.db.ratings.filter((rating) => rating.userId === studentId).reverse()
+  return (
+    <section className="card panel">
+      <h2>Simulated student ratings</h2>
+      <p>Fictional test identities and generated meal ratings.</p>
+      <label className="filter-control">
+        <span>Student </span>
+        <select value={studentId} onChange={(event) => setStudentId(event.target.value)}>
+          {pilot.students.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        <strong>{student.name}</strong> · {student.email} · {student.activity} · {ratings.length}{' '}
+        ratings
+      </p>
+      <details>
+        <summary>View simulated meal ratings</summary>
+        <ul className="row-list">
+          {ratings.map((rating) => {
+            const meal = meals.get(rating.mealId)!
+            return (
+              <li key={rating.id} className="between">
+                <span>
+                  <strong>
+                    {dateLabel(meal.date)} · {label(meal.slot)}
+                  </strong>
+                  <small>
+                    {meal.itemIds
+                      .map((id) => items.get(id))
+                      .filter(Boolean)
+                      .join(', ')}
+                  </small>
+                </span>
+                <strong>{rating.stars} / 5</strong>
+              </li>
+            )
+          })}
+        </ul>
+      </details>
+    </section>
+  )
+}
 function Ranking({
   title,
   meals,
@@ -269,6 +320,7 @@ export function Dashboard() {
             <Ranking title="Highest-rated meals" meals={data.best} best />
             <Ranking title="Lowest-rated meals" meals={data.worst} />
           </div>
+          {simulated && pilot && <SimulatedStudentRatings pilot={pilot} />}
           {simulated && pilot && (
             <section className="card panel">
               <h2>Simulated feedback examples</h2>

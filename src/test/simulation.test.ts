@@ -33,6 +33,15 @@ describe('synthetic pilot', () => {
     expect(simulatePilot(meals)).toEqual(result)
     expect(JSON.stringify(meals)).toBe(original)
     expect(result.participants).toBe(32)
+    expect(new Set(result.students.map((student) => student.email)).size).toBe(32)
+    expect(result.students.every((student) => student.email.startsWith('messmatters.demo'))).toBe(
+      true,
+    )
+    expect(
+      result.db.ratings.every((rating) =>
+        result.students.some((student) => student.id === rating.userId),
+      ),
+    ).toBe(true)
     expect(result.dashboard.trend).toHaveLength(16)
     expect(result.db.ratings.every((r) => r.userId.startsWith('simulation-student-'))).toBe(true)
     expect(new Set(result.db.ratings.map((r) => r.id)).size).toBe(result.db.ratings.length)

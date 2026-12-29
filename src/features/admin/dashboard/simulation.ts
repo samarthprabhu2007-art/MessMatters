@@ -30,6 +30,9 @@ export function simulatePilot(source: Meal[]) {
   }
   const students = Array.from({ length: 32 }, (_, index) => ({
     id: 'simulation-student-' + (index + 1),
+    name: 'Test Student ' + String(index + 1).padStart(2, '0'),
+    email: 'messmatters.demo' + String(index + 1).padStart(2, '0') + '@rvce.edu.in',
+    activity: index < 20 ? 'Highly active' : index < 25 ? 'Moderately active' : 'Occasional',
     participation: (index < 20 ? 0.62 : index < 25 ? 0.29 : 0.09) * (0.8 + random() * 0.4),
     preference: (random() - 0.5) * 1.2,
   }))
@@ -132,5 +135,6 @@ export function simulatePilot(source: Meal[]) {
     db,
     dashboard: dashboardView(db, simulationFrom, simulationTo),
     participants: students.length,
+    students: students.map(({ id, name, email, activity }) => ({ id, name, email, activity })),
   }
 }
