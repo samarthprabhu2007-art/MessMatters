@@ -120,7 +120,6 @@ export function MealHistory({ date, slot }: { date?: string; slot?: Slot }) {
           </ul>
         </details>
       )}
-      <footer className="history-note">Historical data generated for testing purposes.</footer>
     </section>
   )
 }
