@@ -1,3 +1,4 @@
+import { samplesInRange, withHistory } from '../../history/adminHistory'
 import { MealHistory } from '../../history/MealHistory'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -21,7 +22,7 @@ import {
 } from 'lucide-react'
 import { api, keys } from '../../../shared/api/client'
 import { Empty, Heading, QueryState } from '../../../shared/components/ui'
-import { dateLabel, label } from '../../../shared/lib/dates'
+import { dateLabel, label, shift, today } from '../../../shared/lib/dates'
 type DashboardData = Awaited<ReturnType<typeof api.dashboard>>
 function Ranking({
   title,
@@ -62,7 +63,19 @@ function Ranking({
 }
 export function Dashboard() {
   const [range, setRange] = useState(14)
-  const query = useQuery({ queryKey: keys.dashboard(range), queryFn: () => api.dashboard(range) })
+  const [includeSamples, setIncludeSamples] = useState(true)
+  const to = today()
+  const from = shift(to, 1 - range)
+  const samples = includeSamples ? samplesInRange(from, to) : []
+  const query = useQuery({
+    queryKey: [...keys.dashboard(range), to, includeSamples],
+    queryFn: async () => {
+      const live = await api.dashboard(range)
+      if (!samples.length) return live
+      const meals = live.trend.length ? await api.adminMeals(from, to) : []
+      return withHistory(live, meals, samples)
+    },
+  })
   const weekly = useQuery({ queryKey: keys.weeklyMenu, queryFn: api.weeklyMenu })
   const templates = weekly.data ?? []
   const expectedDiners = templates.length
@@ -88,15 +101,26 @@ export function Dashboard() {
         title="Mess dashboard"
         sub="Review meal feedback, menu changes and issues across the hostel mess."
         action={
-          <label className="filter-control">
-            <span className="sr-only">Dashboard date range</span>
-            <select value={range} onChange={(e) => setRange(Number(e.target.value))}>
-              <option value={7}>Last 7 days</option>
-              <option value={14}>Last 14 days</option>
-              <option value={30}>Last 30 days</option>
-              <option value={60}>Last 60 days</option>
+          <div className="toolbar">
+            <select
+              className="filter-control"
+              aria-label="Dashboard data source"
+              value={includeSamples ? 'all' : 'live'}
+              onChange={(e) => setIncludeSamples(e.target.value === 'all')}
+            >
+              <option value="all">Live + sample data</option>
+              <option value="live">Live only</option>
             </select>
-          </label>
+            <label className="filter-control">
+              <span className="sr-only">Dashboard date range</span>
+              <select value={range} onChange={(e) => setRange(Number(e.target.value))}>
+                <option value={7}>Last 7 days</option>
+                <option value={14}>Last 14 days</option>
+                <option value={30}>Last 30 days</option>
+                <option value={60}>Last 60 days</option>
+              </select>
+            </label>
+          </div>
         }
       />
       {expectedDiners !== null && (
@@ -122,6 +146,15 @@ export function Dashboard() {
                 </span>
                 <span>{title}</span>
                 <strong>{value}</strong>
+                {samples.length > 0 && title === 'Reported issues' && (
+                  <small>{samples.filter((m) => m.report).length} sample reports</small>
+                )}
+                {samples.length > 0 && title === 'Meal responses' && (
+                  <small>{samples.reduce((n, m) => n + m.count, 0)} sample ratings</small>
+                )}
+                {samples.length > 0 && title === 'Average rating' && (
+                  <small>Includes sample data</small>
+                )}
                 {title === 'Menu deviations' && <small>{data.confirmedDeviations} confirmed</small>}
               </article>
             ))}
@@ -129,7 +162,7 @@ export function Dashboard() {
           <div className="dashboard-charts">
             <section className="card panel">
               <h2>Ratings over time</h2>
-              <p>Daily average from submitted star ratings.</p>
+              <p>Daily average of star ratings.</p>
               {data.trend.length ? (
                 <>
                   <div className="chart" aria-hidden="true">
@@ -219,7 +252,7 @@ export function Dashboard() {
           </div>
         </div>
       )}
-      <MealHistory />
+      {includeSamples && <MealHistory />}
     </>
   )
 }

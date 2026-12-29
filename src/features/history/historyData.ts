@@ -1,9 +1,15 @@
-import type { Slot } from '../../shared/api/schema'
+import type { Issue, Slot } from '../../shared/api/schema'
 
 // Fixed December snapshot. Counts are ordered from one to five stars.
 // No names, email addresses or account identifiers are needed to display this history.
 type Counts = [number, number, number, number, number]
-type Entry = [date: string, slot: Slot, dishes: string, counts: Counts, feedback?: string]
+type Entry = [
+  date: string,
+  slot: Slot,
+  dishes: string,
+  counts: Counts,
+  report?: Pick<Issue, 'category' | 'status' | 'createdAt' | 'text'>,
+]
 
 const entries: Entry[] = [
   [
@@ -17,7 +23,12 @@ const entries: Entry[] = [
     'lunch',
     'Green Salad · Chapati · Chole Masala · Pumpkin Sambar · Rasam / Papad · Butter Milk / White Rice',
     [1, 1, 6, 6, 0],
-    'Chole masala needed a little more salt.',
+    {
+      text: 'Chole masala needed a little more salt.',
+      category: 'taste',
+      status: 'resolved',
+      createdAt: '2026-12-16T07:14:34.239Z',
+    },
   ],
   ['2026-12-16', 'snacks', 'Onion Bonda · Lemon Tea · Coffee', [0, 3, 2, 0, 0]],
   [
@@ -43,7 +54,12 @@ const entries: Entry[] = [
     'snacks',
     'Peanut Masala · Tea / Milk',
     [1, 0, 2, 3, 0],
-    'Could we have a larger portion of peanut masala?',
+    {
+      text: 'Could we have a larger portion of peanut masala?',
+      category: 'quantity',
+      status: 'resolved',
+      createdAt: '2026-12-17T11:12:35.673Z',
+    },
   ],
   [
     '2026-12-17',
@@ -56,7 +72,12 @@ const entries: Entry[] = [
     'breakfast',
     'Bread Butter · Rava Idly · Chutney / Sambar · Coffee / Milk',
     [3, 2, 1, 3, 0],
-    'The rava idly was dry by the second serving.',
+    {
+      text: 'The rava idly was dry by the second serving.',
+      category: 'taste',
+      status: 'resolved',
+      createdAt: '2026-12-18T02:19:22.566Z',
+    },
   ],
   [
     '2026-12-18',
@@ -82,7 +103,12 @@ const entries: Entry[] = [
     'lunch',
     'Green Salad · Green Moong Subzi · Dal Tadka · Rasam / Papad · Curd Rice / White Rice',
     [1, 4, 2, 0, 0],
-    'Can we rotate the green moong subzi on Saturdays?',
+    {
+      text: 'Can we rotate the green moong subzi on Saturdays?',
+      category: 'repetitive',
+      status: 'resolved',
+      createdAt: '2026-12-19T07:11:55.959Z',
+    },
   ],
   ['2026-12-19', 'snacks', 'Pav Baaji · Tea / Coffee', [0, 0, 4, 0, 2]],
   [
@@ -108,7 +134,12 @@ const entries: Entry[] = [
     'snacks',
     'Biscuits Bourbon · Tea',
     [0, 0, 3, 0, 0],
-    'One more biscuit with tea would help.',
+    {
+      text: 'One more biscuit with tea would help.',
+      category: 'quantity',
+      status: 'resolved',
+      createdAt: '2026-12-20T12:03:53.208Z',
+    },
   ],
   [
     '2026-12-20',
@@ -127,7 +158,12 @@ const entries: Entry[] = [
     'lunch',
     'Green Salad · Chapati · Aloo Gobi Dry Subzi · Channa Dal Tadka · Plain Rasam / Papad · Butter Milk / White Rice',
     [1, 2, 2, 1, 0],
-    'Aloo gobi was quite oily today.',
+    {
+      text: 'Aloo gobi was quite oily today.',
+      category: 'taste',
+      status: 'resolved',
+      createdAt: '2026-12-21T07:14:41.950Z',
+    },
   ],
   ['2026-12-21', 'snacks', 'Chocolate Donut · Tea / Coffee', [0, 1, 4, 1, 2]],
   [
@@ -147,7 +183,12 @@ const entries: Entry[] = [
     'lunch',
     'Green Salad · Kadai Vegetable · Kadi Pakodi · Lemon Rasam / Papad · Curd Rice / White Rice',
     [1, 2, 3, 0, 2],
-    'Kadi pakodi was a bit too sour.',
+    {
+      text: 'Kadi pakodi was a bit too sour.',
+      category: 'taste',
+      status: 'resolved',
+      createdAt: '2026-12-22T07:11:28.031Z',
+    },
   ],
   ['2026-12-22', 'snacks', 'Veg Spring Roll · Tea / Coffee', [0, 0, 3, 3, 1]],
   [
@@ -173,7 +214,12 @@ const entries: Entry[] = [
     'snacks',
     'Onion Bonda · Lemon Tea · Coffee',
     [0, 1, 1, 0, 0],
-    'Could the lemon tea be served separately from the coffee queue?',
+    {
+      text: 'Could the lemon tea be served separately from the coffee queue?',
+      category: 'other',
+      status: 'resolved',
+      createdAt: '2026-12-23T11:25:56.558Z',
+    },
   ],
   [
     '2026-12-23',
@@ -192,7 +238,12 @@ const entries: Entry[] = [
     'lunch',
     'Green Salad · Chapati · Karamani Subzi · Tomato Rasam · Masala Papad · Curd Rice / White Rice',
     [0, 3, 6, 1, 0],
-    'We ran out of masala papad at the end of lunch.',
+    {
+      text: 'We ran out of masala papad at the end of lunch.',
+      category: 'quantity',
+      status: 'resolved',
+      createdAt: '2026-12-24T07:18:00.596Z',
+    },
   ],
   ['2026-12-24', 'snacks', 'Peanut Masala · Tea / Milk', [0, 2, 0, 3, 0]],
   [
@@ -218,7 +269,12 @@ const entries: Entry[] = [
     'snacks',
     'Samosa · Badam Milk · Coffee',
     [1, 0, 0, 2, 0],
-    'Please serve the samosas a little warmer.',
+    {
+      text: 'Please serve the samosas a little warmer.',
+      category: 'taste',
+      status: 'acknowledged',
+      createdAt: '2026-12-25T11:39:25.278Z',
+    },
   ],
   [
     '2026-12-25',
@@ -244,7 +300,12 @@ const entries: Entry[] = [
     'dinner',
     'Chapati · Bisibele Bath · Mixer · Channa Dal Tadka · Rasam / Curd · White Rice · Carrot Halwa',
     [0, 0, 7, 0, 2],
-    'Could the mixer be kept on the side for bisibele bath?',
+    {
+      text: 'Could the mixer be kept on the side for bisibele bath?',
+      category: 'other',
+      status: 'acknowledged',
+      createdAt: '2026-12-26T14:18:34.503Z',
+    },
   ],
   [
     '2026-12-27',
@@ -264,7 +325,12 @@ const entries: Entry[] = [
     'dinner',
     'Chapati · Rajma Curry · Dal Tadka · Rice Bath · White Rice / Curd',
     [0, 2, 1, 3, 0],
-    'Can we alternate rajma with a different curry next Sunday?',
+    {
+      text: 'Can we alternate rajma with a different curry next Sunday?',
+      category: 'repetitive',
+      status: 'acknowledged',
+      createdAt: '2026-12-27T14:12:28.101Z',
+    },
   ],
   [
     '2026-12-28',
@@ -277,7 +343,12 @@ const entries: Entry[] = [
     'lunch',
     'Green Salad · Chapati · Aloo Gobi Dry Subzi · Channa Dal Tadka · Plain Rasam / Papad · Butter Milk / White Rice',
     [2, 1, 5, 1, 0],
-    'Please keep some extra chapatis for the second batch.',
+    {
+      text: 'Please keep some extra chapatis for the second batch.',
+      category: 'quantity',
+      status: 'acknowledged',
+      createdAt: '2026-12-28T07:40:08.845Z',
+    },
   ],
   ['2026-12-28', 'snacks', 'Chocolate Donut · Tea / Coffee', [0, 0, 2, 2, 0]],
   [
@@ -291,7 +362,12 @@ const entries: Entry[] = [
     'breakfast',
     'Banana Cornflakes · Methi Paratha · Aloo Pallya · Red Chutney · Coffee / Milk',
     [0, 4, 2, 0, 0],
-    'The methi paratha was a little tough.',
+    {
+      text: 'The methi paratha was a little tough.',
+      category: 'taste',
+      status: 'open',
+      createdAt: '2026-12-29T02:41:33.598Z',
+    },
   ],
   [
     '2026-12-29',
@@ -304,7 +380,12 @@ const entries: Entry[] = [
     'snacks',
     'Veg Spring Roll · Tea / Coffee',
     [0, 1, 2, 2, 1],
-    'A separate line for tea would make snack time quicker.',
+    {
+      text: 'A separate line for tea would make snack time quicker.',
+      category: 'other',
+      status: 'open',
+      createdAt: '2026-12-29T11:37:02.508Z',
+    },
   ],
   [
     '2026-12-29',
@@ -314,7 +395,7 @@ const entries: Entry[] = [
   ],
 ]
 
-export function summarize(meals: { counts: Counts }[]) {
+export function summarize(meals: { counts: number[] }[]) {
   let count = 0
   let stars = 0
   for (const { counts } of meals) {
@@ -326,12 +407,13 @@ export function summarize(meals: { counts: Counts }[]) {
   return { count, average: count ? stars / count : 0 }
 }
 
-export const historyMeals = entries.map(([date, slot, dishes, counts, feedback]) => ({
+export const historyMeals = entries.map(([date, slot, dishes, counts, report]) => ({
   date,
   slot,
   dishes,
   counts,
-  feedback,
+  report,
+  feedback: report?.text,
   ...summarize([{ counts }]),
 }))
 

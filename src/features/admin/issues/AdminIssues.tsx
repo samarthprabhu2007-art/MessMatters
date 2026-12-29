@@ -1,3 +1,4 @@
+import { issueRows } from '../../history/adminHistory'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, keys } from '../../../shared/api/client'
@@ -6,6 +7,7 @@ import { Badge, Empty, Heading, Modal, QueryState } from '../../../shared/compon
 import { dateLabel, dateTimeLabel, label } from '../../../shared/lib/dates'
 import { useNotice } from '../../../shared/lib/ui'
 export function AdminIssues() {
+  const [includeSamples, setIncludeSamples] = useState(true)
   const [status, setStatus] = useState('all'),
     [category, setCategory] = useState('all'),
     [photo, setPhoto] = useState<Issue | null>(null)
@@ -22,10 +24,13 @@ export function AdminIssues() {
     },
     onError: (error) => show(error.message),
   })
-  const rows = query.data?.filter(
-    (i) =>
-      (status === 'all' || i.status === status) && (category === 'all' || i.category === category),
-  )
+  const rows =
+    query.data &&
+    issueRows(query.data, includeSamples).filter(
+      (i) =>
+        (status === 'all' || i.status === status) &&
+        (category === 'all' || i.category === category),
+    )
   return (
     <>
       <Heading
@@ -33,6 +38,16 @@ export function AdminIssues() {
         sub="Review anonymous student reports and update their status."
       />
       <div className="toolbar">
+        <label className="filter-control">
+          <span className="sr-only">Issue source</span>
+          <select
+            value={includeSamples ? 'all' : 'live'}
+            onChange={(e) => setIncludeSamples(e.target.value === 'all')}
+          >
+            <option value="all">Live + sample data</option>
+            <option value="live">Live only</option>
+          </select>
+        </label>
         <label className="filter-control">
           <span className="sr-only">Filter by status</span>
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -74,6 +89,11 @@ export function AdminIssues() {
                 {rows.map((i) => (
                   <tr key={i.id}>
                     <td>
+                      {i.sample && (
+                        <>
+                          <Badge>Sample data</Badge>{' '}
+                        </>
+                      )}
                       <strong>{i.text}</strong>
                       {i.photoUrl && (
                         <button className="button plain" onClick={() => setPhoto(i)}>
@@ -91,20 +111,24 @@ export function AdminIssues() {
                     </td>
                     <td>{dateTimeLabel(i.createdAt)}</td>
                     <td>
-                      <select
-                        aria-label={'Status for ' + i.text}
-                        disabled={update.isPending}
-                        value={i.status}
-                        onChange={(e) =>
-                          update.mutate({ id: i.id, status: e.target.value as Issue['status'] })
-                        }
-                      >
-                        {issueStatuses.map((s) => (
-                          <option key={s} value={s}>
-                            {label(s)}
-                          </option>
-                        ))}
-                      </select>
+                      {i.sample ? (
+                        <Badge>{label(i.status)}</Badge>
+                      ) : (
+                        <select
+                          aria-label={'Status for ' + i.text}
+                          disabled={update.isPending}
+                          value={i.status}
+                          onChange={(e) =>
+                            update.mutate({ id: i.id, status: e.target.value as Issue['status'] })
+                          }
+                        >
+                          {issueStatuses.map((s) => (
+                            <option key={s} value={s}>
+                              {label(s)}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </td>
                   </tr>
                 ))}

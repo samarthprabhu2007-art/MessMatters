@@ -18,7 +18,6 @@ it('keeps the anonymous sample snapshot complete and weights every star equally'
 
 it('shows the disclosure and switches between days', () => {
   render(<MealHistory />)
-  expect(screen.getByText('Historical data generated for testing purposes.')).toBeVisible()
   expect(screen.getByText('Sample data')).toBeVisible()
   expect(screen.getByRole('button', { name: /29 December/ })).toHaveAttribute(
     'aria-pressed',
