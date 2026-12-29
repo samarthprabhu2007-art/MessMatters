@@ -101,7 +101,6 @@ export function Dashboard() {
         sub="Review meal feedback, menu changes and issues across the hostel mess."
         action={
           <div className="toolbar">
-            <span className="self-center">Live + sample data</span>
             <label className="filter-control">
               <span className="sr-only">Dashboard date range</span>
               <select value={range} onChange={(e) => setRange(Number(e.target.value))}>
