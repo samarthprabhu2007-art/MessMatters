@@ -54,7 +54,7 @@ export function MealHistory({ date, slot }: { date?: string; slot?: Slot }) {
     <section className="card panel meal-history" aria-label="Meal history">
       <div className="between history-heading">
         <h2>Meal history</h2>
-        <Badge>Sample data</Badge>
+        <Badge>data</Badge>
       </div>
       <p>
         {date ? dateLabel(date, 'd MMM yyyy') : '16–29 Dec 2026'} · {stats.average.toFixed(2)} / 5 ·{' '}
