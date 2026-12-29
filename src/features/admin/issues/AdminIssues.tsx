@@ -79,11 +79,6 @@ export function AdminIssues() {
                 {rows.map((i) => (
                   <tr key={i.id}>
                     <td>
-                      {i.sample && (
-                        <>
-                          <Badge>Sample data</Badge>{' '}
-                        </>
-                      )}
                       <strong>{i.text}</strong>
                       {i.photoUrl && (
                         <button className="button plain" onClick={() => setPhoto(i)}>
